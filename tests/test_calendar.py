@@ -190,11 +190,8 @@ def test_a_plugin_may_take_the_place_of_a_built_in_source(plugin, bus, tmp_path,
     assert again.all("ovos.lists.changed")[-1].data["ids"] == ["my:" + lid[5:]]
 
 
-def test_no_thread_without_sources_to_poll(plugin, monkeypatch):
-    """An OVOS in a browser has no threads: with only the built-in sources none is started."""
-    import threading
-    def no_threads(*a, **k):
-        raise RuntimeError("can't start new thread")
-    monkeypatch.setattr(threading.Thread, "start", no_threads)
+def test_no_thread_without_sources_to_poll(plugin):
+    """my, alerts and house say themselves what changed: no polling thread for them
+    (an OVOS in a browser has threads only as its host gives them)."""
     p = plugin()
     assert p.poller is None

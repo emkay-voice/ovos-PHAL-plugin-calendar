@@ -1,12 +1,12 @@
 # ovos-PHAL-plugin-calendar
 
 **Spec only so far – nothing built yet.** A household's calendar, its shopping
-list and the children's school timetable for OpenVoiceOS: one contract on the
+list and its schedules (school, work shifts, training) for OpenVoiceOS: one contract on the
 bus (`ovos.calendar.*`, `ovos.lists.*`), a manager, and sources as plugins –
 the device's own [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts)
 (the default), a calendar address, Home Assistant, Nextcloud/CalDAV, Google,
 Microsoft – with skills of its own for the calendar, shared lists and the
-school timetable, working together with alerts. A house can lend it to its
+schedules, working together with alerts. A house can lend it to its
 devices with [peers](https://github.com/emkay-voice/ovos-PHAL-plugin-peers).
 
 Read [SPEC.md](SPEC.md).

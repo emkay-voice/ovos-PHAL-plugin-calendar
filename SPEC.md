@@ -105,7 +105,8 @@ Without `calendar`, an event goes to the default calendar (set on the panel; els
 ## 4. Sharing: one device, My Emkay, the house
 
 - **On its own** a device's calendar and lists are alerts' – nothing to set up, no network needed, and alerts' own CalDAV sync if wanted. The timetables are the manager's own small store.
-- **My Emkay** (sync) carries a person's own between their devices, sealed. *(Check: sync carries alerts' store and the manager's timetables.)*
+- **My Emkay** (sync) carries a person's own between their devices, sealed – alerts' store and the manager's timetables, so the work PC knows what the bedroom Emkay was told. *(Check: sync carries both.)*
+- **The house's stays in the house.** A device outside the house (the work PC) doesn't see the family's calendar or lists: peers lends on the LAN only, and copying the house's data into a person's My Emkay would be one more sync with its own problems (how fresh, what was added away from home). Decided: not for now. A family that keeps its calendar in a service reachable from anywhere (Google, Microsoft, Nextcloud, Home Assistant with remote access) can give the work PC that same source directly.
 - **The house** lends `ovos.calendar` and `ovos.lists` with peers: the family calendar, the shopping list, the school timetables – from the house's sources (alerts in the house, Home Assistant, Nextcloud …). The permits are the house's – a child's Emkay may read the family calendar and add to the shopping list without moving appointments, if the house says so.
 - **The house as a source.** A device with a manager of its own still wants the house's: its manager has **the house** as one more source (`owner: "house"`), which asks the house's manager through peers and takes only the house's answers – offers lent *alongside* a local namespace (peers' SPEC.md 2.3, planned). Then "what are we doing today?" is answered once, from the device's own calendar and the family's.
 - **A device without a manager** that only borrows simply gets the house's answers as the contract.
@@ -152,7 +153,16 @@ All speak the contract only, so they work on any OVOS with the manager – with 
 - **ovos-skill-lists** – "what's on the shopping list?", "take milk off the list", the list on the screen to tick off; a list in the house shared by the whole family. Where a list is alerts', alerts' own intents keep adding to it; the lists skill adds where alerts can't (the house's list).
 - **ovos-skill-school-schedule** – "what does Emil have tomorrow?", "when is Emil off on Friday?", the week grid on the screen, filled in on the panel.
 
-Which phrases go to which skill – so the same sentence never has two answers – is settled against alerts' intents before the first skill is built (7, open 1).
+**Who answers what.** One sentence, one skill:
+
+| Skill | Answers |
+|---|---|
+| ovos-skill-alerts (as it is) | what rings: "set an alarm", "a timer for 10 minutes", "remind me to call mum at 9", "when is my next alarm?" |
+| ovos-skill-calendar | the calendar: "what are we doing today?", "when is Sonia picked up from sport?", "put the dentist in the calendar on Tuesday" (yours or the family's), moving and cancelling appointments |
+| ovos-skill-lists | lists: "put milk on the shopping list", "what's on it?", "take milk off" |
+| ovos-skill-school-schedule | "what does Emil have tomorrow?" |
+
+Where our skills are installed, alerts' own calendar and list intents are left out with OVOS' own `intents.blacklisted_intents` (alerts' `create_event`, `create_list`, `add_list_subitems`, `query_list_names`, `query_list_entries`, `delete_list_entries`, `delete_list`, `calendar_list`) – the data still goes to alerts, through #508, so it has one home. On an OVOS without our skills, alerts works as always. One intent can't be split: alerts' `list_alerts` answers both "when is my next alarm?" and "is there anything between Friday and Sunday?", so it stays alerts'; the calendar skill listens for calendar sentences ("what are we doing …", "what's in the calendar …").
 
 ## 7. Scope, decisions, open
 
@@ -160,11 +170,10 @@ Which phrases go to which skill – so the same sentence never has two answers �
 
 **Not this:** alarms and timers (alerts', on the device); waking devices to say a reminder (the house saying it on the devices – emkay-home#50).
 
-**Decided:** work with ovos-skill-alerts – it keeps what rings and the device's own data and is the device's source; our own skills for what alerts doesn't do (family calendar, shared lists, timetable); one manager for calendars and lists; sources as plugins (`opm.calendar`); the timetable is a calendar of kind `schedule`.
+**Decided:** who answers what (6), with alerts' calendar and list intents left out where our skills are; the house's data stays in the house – not copied to devices outside it through My Emkay (4); work with ovos-skill-alerts – it keeps what rings and the device's own data and is the device's source; our own skills for what alerts doesn't do (family calendar, shared lists, timetable); one manager for calendars and lists; sources as plugins (`opm.calendar`); the timetable is a calendar of kind `schedule`.
 
 **Open:**
 
-1. **Phrases:** the line between alerts' intents and the new skills' – especially lists ("add milk to the shopping list" when the list is the house's). If OVOS can leave out single intents of a skill in a session, a device could hand those to the lists skill; else the lists skill answers only for lists alerts doesn't have.
-2. **#508** merged – or the alerts source read only until it is.
-3. **My Emkay:** sync carrying alerts' store and the manager's timetables (4).
-4. **One family calendar, or one per person** in the house: probably both, each with an owner and a person set on the panel.
+1. **#508** merged – or the alerts source read only until it is.
+2. **My Emkay:** sync carrying alerts' store and the manager's timetables (4).
+3. **One family calendar, or one per person** in the house: probably both, each with an owner and a person set on the panel.

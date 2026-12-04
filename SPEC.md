@@ -2,39 +2,39 @@
 
 > **Status: draft, nothing built yet.** Names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/dev/docs/LENDING.md), part 5).
 
-A household's calendar, its shopping list and the children's school timetable – on one device, or shared by the house – through one contract on the bus, whatever keeps them: files on the device, Home Assistant, Nextcloud, Google, Microsoft.
+A household's calendar, its shopping list and the children's school timetable – on one device, or shared by the house – through one contract on the bus, whatever keeps them: alerts on the device, Home Assistant, Nextcloud, Google, Microsoft.
 
 ```
- ovos-skill-alerts ─┐                                                    ┌─ local (built in: JSON files)
- control panel     ─┼── bus contract ── ovos-PHAL-plugin-calendar ── source API ─┼─ ovos-calendar-plugin-ics
- GUI               ─┘  (ovos.calendar.*,     (manager)                          ├─ ovos-calendar-plugin-caldav (Nextcloud, iCloud …)
-                        ovos.lists.*)                                           ├─ ovos-calendar-plugin-homeassistant
-                                                                                ├─ ovos-calendar-plugin-google
-                                                                                ├─ ovos-calendar-plugin-msgraph (Outlook, To Do)
-                                                                                └─ the house (peers, part 4)
+ ovos-skill-calendar        ─┐                                                     ┌─ alerts (this device's own: ovos-skill-alerts)
+ ovos-skill-lists           ─┼── bus contract ── ovos-PHAL-plugin-calendar ── source API ─┼─ ovos-calendar-plugin-ics
+ ovos-skill-school-schedule ─┤  (ovos.calendar.*,     (manager)                          ├─ ovos-calendar-plugin-homeassistant
+ control panel, GUI         ─┘   ovos.lists.*)                                           ├─ ovos-calendar-plugin-caldav (Nextcloud, iCloud …)
+                                                                                         ├─ ovos-calendar-plugin-google / -msgraph
+                                                                                         └─ the house (peers, part 4)
 ```
 
-The same shape as the home ([ovos-PHAL-plugin-home](https://github.com/emkay-voice/ovos-PHAL-plugin-home)): the skills speak the contract and never know where the data is; a source is a plugin; the manager merges them.
+The same shape as the home ([ovos-PHAL-plugin-home](https://github.com/emkay-voice/ovos-PHAL-plugin-home)): skills speak the contract and never know where the data is; a source is a plugin; the manager merges them.
 
-## 1. What is already there – build on it
+## 1. Working with what OVOS has
 
-**[ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts)** (OpenVoiceOS, in `ovos-core[skills-essential]` and in Emkay) already sets alarms, timers, reminders, events and todo lists by voice, in many languages, and syncs reminders, events and todos with CalDAV. It keeps them in its own `alerts.json`, and has no contract others can ask – so nothing else can read or share them.
+**[ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts)** (OpenVoiceOS, in `ovos-core[skills-essential]` and in Emkay) sets alarms, timers, reminders, events and todo lists by voice, in many languages, and syncs reminders, events and todos with CalDAV. It keeps them itself, and others could only read them (`ovos.alerts.get_alerts`). **OpenVoiceOS/ovos-skill-alerts#508** adds `ovos.alerts.create` and `ovos.alerts.cancel`, so other skills can make and cancel alerts and list items too – quietly, the asker speaks.
 
-So this is **not a new calendar skill**. Alerts stays the voice. What is missing is the layer under it:
+So alerts and the new pieces **work together**, the way the exercise coach uses the jam band:
 
-- this manager, with the contract and the sources;
-- alerts asking the contract for events, reminders and todos when a manager answers, and its own `alerts.json` as today when none does – proposed upstream (part 7). Alarms and timers stay alerts' own: they ring on this device;
-- alerts' CalDAV sync can then move behind the manager's CalDAV source: one place for the credentials.
+- **Alerts keeps what rings and what it already holds:** alarms, timers, reminders, and this device's own events and lists – with its intents, its CalDAV sync, its GUI.
+- **Alerts is the device's own source** for the manager (`ovos-calendar-plugin-alerts`, 5.3): the device's events, reminders and lists stay where they are, and "put milk on the list" said to alerts and to the lists skill ends in the same place.
+- **Our skills** speak the contract and do what alerts doesn't: one answer from the device's calendar and the family's, lists shared by the house and ticked off on the screen, the school timetable. A reminder they set ("an hour before Emil's football") is set *in alerts* (`ovos.alerts.create`), so alerts rings it.
+- **No sentence twice:** alerts keeps its intents for setting alarms, reminders and lists. The new skills take what alerts can't – the family's calendar, a list in the house, the timetable.
 
-Looked at and left: OVOSHatchery's ovos-skill-calendar (2020, unmaintained), ovos-skill-notes (deprecated), the Bring! and Todoist skills (one service each – sources here instead).
+Looked at and left: OVOSHatchery's ovos-skill-calendar (2020, unmaintained), ovos-skill-notes (deprecated), the Bring! and Todoist skills (one service each – they become sources).
 
 ## 2. The model
 
 ### 2.1 Calendars
 
 ```json
-{"id": "local:family", "title": "Familien", "source": "local", "kind": "events",
- "owner": "house", "writable": true, "person": null}
+{"id": "alerts:events", "title": "Mine", "source": "alerts", "kind": "events",
+ "owner": "me", "writable": true, "person": null}
 ```
 
 - **`id`**: `<source>:<its own id>`, stable.
@@ -45,25 +45,25 @@ Looked at and left: OVOSHatchery's ovos-skill-calendar (2020, unmaintained), ovo
 ### 2.2 Events
 
 ```json
-{"id": "local:family/3f2a", "calendar": "local:family", "title": "Emils fodbold",
+{"id": "house:family/3f2a", "calendar": "house:family", "title": "Emils fodbold",
  "start": "2026-12-05T16:00:00+01:00", "end": "2026-12-05T17:30:00+01:00",
  "all_day": false, "where": "Kvistgård stadion", "person": "Emil", "recurring": true}
 ```
 
-Times are ISO 8601 with their offset; all-day events give dates. A recurring event is answered as its occurrences in the asked range.
+Times are ISO 8601 with their offset; all-day events give dates. A recurring event is answered as its occurrences in the asked range. Alerts' reminders are events with no end.
 
 ### 2.3 The school timetable
 
-A calendar of kind `schedule`: one week of lessons per person, repeating – kept by the local source and filled in on the control panel page (a week grid), or taken from a source that has it. Asked like any calendar: "what does Emil have tomorrow?" is the `schedule` calendar of Emil, tomorrow.
+A calendar of kind `schedule`: one week of lessons per person, repeating – kept by the manager itself (a small JSON store; alerts has no timetables), filled in on the control panel page (a week grid), or taken from a source that has it. "What does Emil have tomorrow?" is the `schedule` calendar of Emil, tomorrow.
 
 ### 2.4 Lists
 
 ```json
-{"id": "local:shopping", "title": "Indkøb", "source": "local", "owner": "house", "writable": true}
-{"id": "local:shopping/a1", "text": "mælk", "done": false}
+{"id": "alerts:3c1e", "title": "Indkøb", "source": "alerts", "owner": "me", "writable": true}
+{"id": "alerts:3c1e/a1", "text": "mælk", "done": false}
 ```
 
-A list is items with a done mark – the shopping list, a to-do list. (In CalDAV these are tasks, VTODO; in Home Assistant, to-do entities.)
+A list is items with a done mark – the shopping list, a to-do list. (Alerts' todo lists; CalDAV tasks, VTODO; Home Assistant's to-do entities.)
 
 ## 3. The bus contract
 
@@ -79,7 +79,7 @@ Every request is answered on `<request>.response` with `message.response()` (it 
 | `ovos.calendar.event.update` | control | `{"id", …fields}` | `{"ok": true, "event"}` |
 | `ovos.calendar.event.remove` | control | `{"id"}` | `{"ok": true}` |
 
-Without `calendar`, an event goes to the default calendar (set on the panel; else the first writable one of `me`).
+Without `calendar`, an event goes to the default calendar (set on the panel; else alerts, this device's own).
 
 ### 3.2 Lists (`ovos.lists.*`)
 
@@ -92,7 +92,7 @@ Without `calendar`, an event goes to the default calendar (set on the panel; els
 | `ovos.lists.item.remove` | control | `{"list", "id"}` | `{"ok": true}` |
 | `ovos.lists.add` / `ovos.lists.remove` | control | `{"title"}` / `{"list"}` | `{"ok": true, "list"?}` |
 
-`list` may be an id or a title as said ("indkøb", "the shopping list") – the manager finds it, as `ovos.home.find` does for the home.
+`list` may be an id or a title as said ("indkøb", "the shopping list") – the manager finds it, as `ovos.home.find` does for the home. When the house and the device both have a list of that name, the house's (the shared one) is meant, and the answer says so (`owner`).
 
 ### 3.3 Changes
 
@@ -104,17 +104,17 @@ Without `calendar`, an event goes to the default calendar (set on the panel; els
 
 ## 4. Sharing: one device, My Emkay, the house
 
-- **On its own** a device has the local source: JSON files in its state folder. Nothing to set up, and no network needed.
-- **My Emkay** (sync) carries the local source's files between one person's devices, sealed – a person's own calendar and lists. *(Check: sync carries a plugin's state, or only skills' – may need a small addition there.)*
-- **The house** lends `ovos.calendar` and `ovos.lists` with peers: the family calendar, the shopping list, the school timetables. The permits are the house's – a child's Emkay may read the family calendar and add to the shopping list without moving appointments, if the house says so.
-- **The house as a source.** A device with a manager of its own still wants the house's: its manager has **the house** as one more source (`owner: "house"`), which asks the house's manager through peers and takes only the house's answers. That needs offers lent *alongside* a local namespace – peers' SPEC.md 2.3 (planned). Then "what are we doing today?" is answered once, from the device's own calendar and the family's.
+- **On its own** a device's calendar and lists are alerts' – nothing to set up, no network needed, and alerts' own CalDAV sync if wanted. The timetables are the manager's own small store.
+- **My Emkay** (sync) carries a person's own between their devices, sealed. *(Check: sync carries alerts' store and the manager's timetables.)*
+- **The house** lends `ovos.calendar` and `ovos.lists` with peers: the family calendar, the shopping list, the school timetables – from the house's sources (alerts in the house, Home Assistant, Nextcloud …). The permits are the house's – a child's Emkay may read the family calendar and add to the shopping list without moving appointments, if the house says so.
+- **The house as a source.** A device with a manager of its own still wants the house's: its manager has **the house** as one more source (`owner: "house"`), which asks the house's manager through peers and takes only the house's answers – offers lent *alongside* a local namespace (peers' SPEC.md 2.3, planned). Then "what are we doing today?" is answered once, from the device's own calendar and the family's.
 - **A device without a manager** that only borrows simply gets the house's answers as the contract.
 
 ## 5. Sources
 
 ### 5.1 Packaging
 
-- One repo and one pip package per source: `ovos-calendar-plugin-<source>`, Apache-2.0, found through the entry point group **`opm.calendar`** (shaped like OPM's own, as `opm.home`). The local source is built into the manager.
+- One repo and one pip package per source: `ovos-calendar-plugin-<source>`, Apache-2.0, found through the entry point group **`opm.calendar`** (shaped like OPM's own, as `opm.home`).
 - A source says what it can: calendars and/or lists, read and/or write.
 
 ### 5.2 The class (sketch)
@@ -122,7 +122,7 @@ Without `calendar`, an event goes to the default calendar (set on the panel; els
 ```python
 class CalendarSource:
     name = "caldav"
-    def __init__(self, config: dict, secrets: dict, state_dir): ...
+    def __init__(self, config: dict, secrets: dict, state_dir, bus=None): ...
     def calendars(self) -> list: ...
     def events(self, calendar_id, start, end) -> list: ...
     def add_event(self, calendar_id, event) -> dict: ...      # read only: NotImplementedError
@@ -138,21 +138,33 @@ Fetching and caching are the source's own; the manager asks and merges.
 
 ### 5.3 The first sources, in order
 
-1. **local** (built in) – JSON files: events, timetables, lists.
+1. **alerts** – this device's own, through alerts' bus messages: reading with `ovos.alerts.get_alerts` (works today), adding and removing with `ovos.alerts.create` / `.cancel` (#508). Events, reminders and lists, where they already are.
 2. **ics** – a calendar address, read only: school (if its system gives one), sport, the bin collection, holidays.
-3. **caldav** – Nextcloud, iCloud, Fastmail …: calendars (VEVENT) and lists (VTODO). Alerts' own CalDAV code is the starting point.
-4. **homeassistant** – Home Assistant's calendar and to-do entities, which already bring Google, CalDAV, Todoist, Bring! and more: little work, a lot gained, for a house with Home Assistant.
+3. **homeassistant** – Home Assistant's calendar and to-do entities, which already bring Google, CalDAV, Todoist, Bring! and more: little work, a lot gained, for a house with Home Assistant.
+4. **caldav** – Nextcloud, iCloud, Fastmail … directly (a house without Home Assistant; alerts' own CalDAV sync covers a single device).
 5. **google** and **msgraph** (Outlook calendar, Microsoft To Do) – last: both need OAuth, which for a house you run yourself means making your own app keys there, as Home Assistant asks.
 
-## 6. Scope and decisions
+## 6. The skills
 
-- **In 0.1:** the contract, the local source, ics, the panel page (sources, the default calendar, the timetable's week grid, the lists), peers' presets for `ovos.calendar` and `ovos.lists`, and the proposal to ovos-skill-alerts.
-- **Not this:** alarms and timers (alerts', on the device); waking devices to say a reminder (the house saying it on the devices – emkay-home#50).
-- **Decided:** build on ovos-skill-alerts, not a new calendar skill; one manager for calendars and lists (the same data in CalDAV and Home Assistant); sources as plugins (`opm.calendar`); the school timetable is a calendar of kind `schedule`, not a contract of its own.
+All speak the contract only, so they work on any OVOS with the manager – with Emkay's screens, a control-panel page, an icon and every Emkay language, like the exercise coach:
 
-## 7. Open
+- **ovos-skill-calendar** – "what are we doing today / this weekend?", "put the dentist in the calendar on Tuesday", one answer from every calendar (yours and the family's), the day on the screen. "Remind me an hour before" goes to alerts (`ovos.alerts.create`).
+- **ovos-skill-lists** – "what's on the shopping list?", "take milk off the list", the list on the screen to tick off; a list in the house shared by the whole family. Where a list is alerts', alerts' own intents keep adding to it; the lists skill adds where alerts can't (the house's list).
+- **ovos-skill-school-schedule** – "what does Emil have tomorrow?", "when is Emil off on Friday?", the week grid on the screen, filled in on the panel.
 
-1. **Alerts upstream:** alerts asking the contract when a manager answers (`ovos.calendar.calendars.get`), else its own file – asked of OpenVoiceOS before anything is built.
-2. **The timetable by voice:** can alerts' event queries take a person ("what does Emil have tomorrow?"), or does that want a small skill of its own?
-3. **My Emkay:** sync carrying the local source's files (4).
-4. **One family calendar, or one per person** in the house: probably both – the local source holds several, each with an owner and person set on the panel.
+Which phrases go to which skill – so the same sentence never has two answers – is settled against alerts' intents before the first skill is built (7, open 1).
+
+## 7. Scope, decisions, open
+
+**In 0.1:** the contract, the manager with the alerts source and the timetables, ics, the panel page (sources, default calendar, the timetable's week grid), peers' presets for `ovos.calendar` and `ovos.lists`, then the three skills.
+
+**Not this:** alarms and timers (alerts', on the device); waking devices to say a reminder (the house saying it on the devices – emkay-home#50).
+
+**Decided:** work with ovos-skill-alerts – it keeps what rings and the device's own data and is the device's source; our own skills for what alerts doesn't do (family calendar, shared lists, timetable); one manager for calendars and lists; sources as plugins (`opm.calendar`); the timetable is a calendar of kind `schedule`.
+
+**Open:**
+
+1. **Phrases:** the line between alerts' intents and the new skills' – especially lists ("add milk to the shopping list" when the list is the house's). If OVOS can leave out single intents of a skill in a session, a device could hand those to the lists skill; else the lists skill answers only for lists alerts doesn't have.
+2. **#508** merged – or the alerts source read only until it is.
+3. **My Emkay:** sync carrying alerts' store and the manager's timetables (4).
+4. **One family calendar, or one per person** in the house: probably both, each with an owner and a person set on the panel.

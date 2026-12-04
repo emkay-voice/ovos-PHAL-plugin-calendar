@@ -40,6 +40,7 @@ from ovos_utils.log import LOG
 from .alerts import AlertsSource
 from .manager import Manager
 from .my import MySource
+from .panel import Panel
 from .source import ENTRY_POINT_GROUP, CalendarSource, SourceError
 
 PLUGIN = "ovos-PHAL-plugin-calendar"
@@ -113,6 +114,31 @@ class CalendarPlugin(PHALPlugin):
         }
         for msg_type, handler in handlers.items():
             self.bus.on(msg_type, self._safe(msg_type, handler))
+
+        # the control panel's page (controlpanel.json); never lent
+        self.panel = Panel(self)
+        page = {
+            "status": lambda d: self.panel.status(),
+            "calendars": lambda d: self.panel.calendars(),
+            "options.schedules": lambda d: self.panel.schedule_options(),
+            "entries": lambda d: self.panel.entries(),
+            "addresses": lambda d: self.panel.addresses(),
+            "ics": lambda d: self.panel.ics(),
+            "sources": lambda d: self.panel.sources(),
+            "blank": lambda d: {},
+            "calendar.add": self.panel.calendar_add,
+            "calendar.rename": self.panel.calendar_rename,
+            "calendar.remove": self.panel.calendar_remove,
+            "calendar.default": self.panel.calendar_default,
+            "entry.add": self.panel.entry_add,
+            "entry.remove": self.panel.entry_remove,
+            "address.add": self.panel.address_add,
+            "address.remove": self.panel.address_remove,
+            "source.enable": lambda d: self.panel.source_enabled(d.get("name", ""), True),
+            "source.disable": lambda d: self.panel.source_enabled(d.get("name", ""), False),
+        }
+        for name, handler in page.items():
+            self.bus.on("ovos.calendar.panel." + name, self._safe_panel(handler))
 
         self.poller = threading.Thread(target=self._poll_loop, name=PLUGIN, daemon=True)
         self.poller.start()
@@ -215,6 +241,21 @@ class CalendarPlugin(PHALPlugin):
                 self.bus.emit(message.response(data))
         return run
 
+    def _safe_panel(self, handler):
+        """The panel shows an error as a page label (calendar.err.*) or the text as it is."""
+        def run(message: Message):
+            try:
+                with self.lock:
+                    data = handler(dict(message.data or {}))
+            except SourceError as e:
+                text = str(e)
+                data = {"error": text if text.startswith("calendar.") else f"calendar.err.{e.code}"}
+            except Exception as e:
+                LOG.exception(f"{PLUGIN}: {message.msg_type} failed")
+                data = {"error": str(e)}
+            self.bus.emit(message.response(data))
+        return run
+
     # calendars
     def handle_calendars(self, message):
         return {"calendars": self.manager.calendars(), "default": self._default_or_none()}
@@ -308,16 +349,23 @@ class CalendarPlugin(PHALPlugin):
 
     # administration (the control panel; never lent)
     def handle_sources(self, message):
+        return {"sources": self.sources_list(), "default_calendar": self._default_or_none()}
+
+    def sources_list(self) -> list:
         out = []
         for name, cls in sorted(self._installed().items()):
             out.append({"name": name, "display_name": getattr(cls, "display_name", "") or name,
                         "enabled": name in self.manager.sources, "status": self.status.get(name, "off"),
                         "built_in": BUILT_IN.get(name) is cls, "config": self._source_config(name),
                         "has_secrets": bool(self.secrets.get(name))})
-        return {"sources": out, "default_calendar": self._default_or_none()}
+        return out
 
     def handle_source_update(self, message):
-        d = message.data
+        self.update_source(dict(message.data))
+        return self.handle_sources(message)
+
+    def update_source(self, d: dict) -> None:
+        """Turn a source on or off, or give it settings or secrets; it is started again with them."""
         name = d.get("name", "")
         cls = self._installed().get(name)
         if cls is None:
@@ -344,10 +392,12 @@ class CalendarPlugin(PHALPlugin):
         else:
             self.status[name] = "off"
         self._changed({f"{name}:*"}, {f"{name}:*"})
-        return self.handle_sources(message)
 
     def handle_default_set(self, message):
-        cid = message.data.get("calendar", "")
+        self.set_default(message.data.get("calendar", ""))
+        return {"default_calendar": self._default_or_none()}
+
+    def set_default(self, cid: str) -> None:
         if cid:
             cal = self.manager.find_calendar(cid)
             if not cal.get("writable"):
@@ -356,7 +406,6 @@ class CalendarPlugin(PHALPlugin):
         self.local["default_calendar"] = cid
         self.manager.default_calendar = cid
         self._write_json("settings.json", self.local)
-        return {"default_calendar": self._default_or_none()}
 
     def shutdown(self):
         self.stopping.set()

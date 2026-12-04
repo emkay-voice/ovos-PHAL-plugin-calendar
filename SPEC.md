@@ -113,7 +113,9 @@ An item may be named by its text as said (`said`: "mælk"; the one not yet done 
 
 ### 3.4 Administration (control panel)
 
-`ovos.calendar.sources.get` → `{"sources": [{"name", "display_name", "enabled", "status", "built_in", "config", "has_secrets"}], "default_calendar"}`; `ovos.calendar.source.update` `{"name", "enabled"?, "config"?, "secrets"?}` (the source is started again with them); `ovos.calendar.default.set` `{"calendar"}` (admin). A source with several calendars (ICS addresses) keeps them in its own config. Never lent (peers' `admin` isn't offered by default). Secrets are kept by the manager and never answered.
+`ovos.calendar.sources.get` → `{"sources": [{"name", "display_name", "enabled", "status", "built_in", "config", "has_secrets"}], "default_calendar"}`; `ovos.calendar.source.update` `{"name", "enabled"?, "config"?, "secrets"?}` (the source is started again with them); `ovos.calendar.default.set` `{"calendar"}` (admin). A source with several calendars (ICS addresses) keeps them in its own config.
+
+The page in [ovos-control-panel](https://github.com/OpenVoiceOS/ovos-control-panel) (`controlpanel.json`, *Kalender*) uses its own messages, `ovos.calendar.panel.*`: the calendars (rename, delete, make default), a new calendar or schedule (kind, whose, a cycle of 1–4 weeks, when it starts and ends), the schedules' entries – filled in one at a time: week of the cycle, weekday, from, to, what; the manager makes each a weekly repeat of the cycle – calendar addresses (when ics is installed) and the sources. A grid to fill a whole cycle in at once would be a block of its own in the panel – later. Never lent (peers' `admin` isn't offered by default). Secrets are kept by the manager and never answered.
 
 ## 4. Sharing: one device, your devices, the house
 

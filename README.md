@@ -31,6 +31,13 @@ pip install ovos-PHAL-plugin-calendar
 - **More sources as plugins** (`opm.calendar`): a calendar address (ICS),
   Home Assistant, CalDAV, Google and Microsoft – see SPEC.md 5.
 
+## On the control panel
+
+A page *Kalender* in [ovos-control-panel](https://github.com/OpenVoiceOS/ovos-control-panel):
+your calendars (make one the default), new calendars and schedules, the
+schedules filled in entry by entry (week of the cycle, day, from, to, what),
+calendar addresses and the sources. In Emkay's twelve languages.
+
 ## On the bus
 
 ```python

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovos-PHAL-plugin-calendar"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "OpenVoiceOS PHAL plugin: one calendar and one set of lists for OVOS - yours on every device of yours, the house's shared, from ovos-skill-alerts, calendar addresses, Home Assistant and more behind one bus contract"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -40,3 +40,7 @@ ovos-PHAL-plugin-calendar = "ovos_phal_plugin_calendar:CalendarPlugin"
 
 [tool.setuptools]
 packages = ["ovos_phal_plugin_calendar"]
+
+[tool.setuptools.package-data]
+# controlpanel.json: the page "Calendar" in ovos-control-panel, read by the panel as data
+ovos_phal_plugin_calendar = ["controlpanel.json", "controlpanel.svg", "locale/*/controlpanel.json"]

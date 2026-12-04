@@ -1,0 +1,150 @@
+{
+ "controlpanel": 1,
+ "id": "calendar",
+ "title": "calendar.title",
+ "heading": "calendar.heading",
+ "group": "everyday",
+ "order": 25,
+ "icon": "controlpanel.svg",
+ "bus": "ovos.calendar.",
+ "blocks": [
+  {
+   "type": "text",
+   "text": "calendar.intro"
+  },
+  {
+   "type": "status",
+   "query": "ovos.calendar.panel.status",
+   "refresh": 60,
+   "rows": [
+    {"label": "calendar.status.calendars", "value": "{calendars}"},
+    {"label": "calendar.status.schedules", "value": "{schedules}"},
+    {"label": "calendar.status.lists", "value": "{lists}"},
+    {"label": "calendar.status.default", "value": "{default}", "when": "default"},
+    {"label": "calendar.status.problems", "value": "{problems}", "when": "problems"},
+    {"text": "calendar.status.empty", "when": "empty"}
+   ]
+  },
+  {
+   "type": "list",
+   "heading": "calendar.calendars.heading",
+   "query": "ovos.calendar.panel.calendars",
+   "key": "id",
+   "title": "{title}",
+   "text": "{kind@calendar.kind}",
+   "meta": "calendar.calendar.meta",
+   "empty": "calendar.calendars.empty",
+   "rename": {"field": "title", "send": "ovos.calendar.panel.calendar.rename", "when": "can_rename",
+              "label": "common.rename", "max_length": 80},
+   "actions": [
+    {"label": "calendar.calendar.default", "send": "ovos.calendar.panel.calendar.default", "when": "can_default"},
+    {"label": "common.delete", "send": "ovos.calendar.panel.calendar.remove", "when": "can_remove",
+     "confirm": "calendar.calendar.remove.sure"}
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "calendar.new.heading",
+   "query": "ovos.calendar.panel.blank",
+   "fields": [
+    {"name": "title", "label": "calendar.new.title", "type": "text", "required": true, "max_length": 80,
+     "hint": "calendar.new.title.hint"},
+    {"name": "kind", "label": "calendar.new.kind", "type": "select", "default": "events",
+     "options": [{"value": "events", "label": "calendar.kind.events"},
+                 {"value": "schedule", "label": "calendar.kind.schedule"}]},
+    {"name": "person", "label": "calendar.new.person", "type": "text", "max_length": 60,
+     "hint": "calendar.new.person.hint"},
+    {"name": "cycle_weeks", "label": "calendar.new.cycle", "type": "select", "default": "1",
+     "show_when": {"kind": "schedule"},
+     "options": [{"value": "1", "label": "calendar.cycle.1"}, {"value": "2", "label": "calendar.cycle.2"},
+                 {"value": "3", "label": "calendar.cycle.3"}, {"value": "4", "label": "calendar.cycle.4"}]},
+    {"name": "starts", "label": "calendar.new.starts", "type": "text", "max_length": 10,
+     "show_when": {"kind": "schedule"}, "hint": "calendar.new.date.hint"},
+    {"name": "ends", "label": "calendar.new.ends", "type": "text", "max_length": 10,
+     "show_when": {"kind": "schedule"}, "hint": "calendar.new.ends.hint"}
+   ],
+   "save": {"send": "ovos.calendar.panel.calendar.add", "label": "calendar.new.button"}
+  },
+  {
+   "type": "list",
+   "heading": "calendar.entries.heading",
+   "query": "ovos.calendar.panel.entries",
+   "key": "id",
+   "title": "{title}",
+   "text": "{weekday@calendar.weekday} {from}–{to}",
+   "meta": "calendar.entry.meta",
+   "filter": {"by": "schedule", "label": "calendar.entries.filter"},
+   "hide_empty": true,
+   "actions": [
+    {"label": "common.delete", "send": "ovos.calendar.panel.entry.remove", "when": "writable",
+     "confirm": "calendar.entry.remove.sure"}
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "calendar.entry.heading",
+   "query": "ovos.calendar.panel.blank",
+   "fields": [
+    {"name": "schedule", "label": "calendar.entry.schedule", "type": "select", "required": true,
+     "options_from": {"query": "ovos.calendar.panel.options.schedules", "items": "items", "value": "value", "label": "label"}},
+    {"name": "week", "label": "calendar.entry.week", "type": "select", "default": "1",
+     "hint": "calendar.entry.week.hint",
+     "options": [{"value": "1", "label": "calendar.week.1"}, {"value": "2", "label": "calendar.week.2"},
+                 {"value": "3", "label": "calendar.week.3"}, {"value": "4", "label": "calendar.week.4"}]},
+    {"name": "weekday", "label": "calendar.entry.weekday", "type": "select", "default": "0",
+     "options": [{"value": "0", "label": "calendar.weekday.0"}, {"value": "1", "label": "calendar.weekday.1"},
+                 {"value": "2", "label": "calendar.weekday.2"}, {"value": "3", "label": "calendar.weekday.3"},
+                 {"value": "4", "label": "calendar.weekday.4"}, {"value": "5", "label": "calendar.weekday.5"},
+                 {"value": "6", "label": "calendar.weekday.6"}]},
+    {"name": "from", "label": "calendar.entry.from", "type": "text", "required": true, "max_length": 5,
+     "hint": "calendar.entry.time.hint"},
+    {"name": "to", "label": "calendar.entry.to", "type": "text", "max_length": 5},
+    {"name": "title", "label": "calendar.entry.title", "type": "text", "required": true, "max_length": 80,
+     "hint": "calendar.entry.title.hint"}
+   ],
+   "save": {"send": "ovos.calendar.panel.entry.add", "label": "calendar.entry.button"}
+  },
+  {
+   "type": "list",
+   "heading": "calendar.addresses.heading",
+   "query": "ovos.calendar.panel.addresses",
+   "key": "id",
+   "title": "{title}",
+   "text": "{url}",
+   "meta": "calendar.address.meta",
+   "hide_empty": true,
+   "actions": [
+    {"label": "common.delete", "send": "ovos.calendar.panel.address.remove",
+     "confirm": "calendar.address.remove.sure"}
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "calendar.address.heading",
+   "query": "ovos.calendar.panel.ics",
+   "show": "installed",
+   "fields": [
+    {"name": "title", "label": "calendar.address.title", "type": "text", "required": true, "max_length": 80},
+    {"name": "url", "label": "calendar.address.url", "type": "text", "required": true, "max_length": 2000,
+     "hint": "calendar.address.url.hint"},
+    {"name": "person", "label": "calendar.new.person", "type": "text", "max_length": 60,
+     "hint": "calendar.new.person.hint"}
+   ],
+   "save": {"send": "ovos.calendar.panel.address.add", "label": "calendar.address.button"}
+  },
+  {
+   "type": "list",
+   "heading": "calendar.sources.heading",
+   "query": "ovos.calendar.panel.sources",
+   "key": "name",
+   "title": "{display_name}",
+   "text": "{status@calendar.sourcestatus}",
+   "empty": "calendar.sources.empty",
+   "advanced": true,
+   "actions": [
+    {"label": "calendar.source.enable", "send": "ovos.calendar.panel.source.enable", "when": "can_enable"},
+    {"label": "calendar.source.disable", "send": "ovos.calendar.panel.source.disable", "when": "can_disable"}
+   ]
+  }
+ ]
+}

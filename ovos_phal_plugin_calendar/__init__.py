@@ -38,13 +38,14 @@ from ovos_plugin_manager.phal import PHALPlugin
 from ovos_utils.log import LOG
 
 from .alerts import AlertsSource
+from .house import HouseSource
 from .manager import Manager
 from .my import MySource
 from .panel import Panel
 from .source import ENTRY_POINT_GROUP, CalendarSource, SourceError
 
 PLUGIN = "ovos-PHAL-plugin-calendar"
-BUILT_IN = {"my": MySource, "alerts": AlertsSource}
+BUILT_IN = {"my": MySource, "alerts": AlertsSource, "house": HouseSource}
 
 __all__ = ["CalendarPlugin", "CalendarSource", "SourceError", "Manager", "ENTRY_POINT_GROUP"]
 
@@ -58,6 +59,13 @@ def find_sources() -> dict[str, type]:
         except Exception as e:      # a broken source must not stop the others
             LOG.error(f"{PLUGIN}: could not load source {ep.name}: {e}")
     return found
+
+
+def _phal_installed(name: str) -> bool:
+    try:
+        return any(ep.name == name for ep in entry_points(group="opm.phal"))
+    except Exception:
+        return False
 
 
 def data_folder(config: dict) -> Path:
@@ -175,6 +183,9 @@ class CalendarPlugin(PHALPlugin):
             if self._source_config(name).get("enabled", True) is False and name != "my":
                 self.status[name] = "off"
                 continue
+            needs = getattr(cls, "needs", "")
+            if needs and "enabled" not in self._source_config(name) and not _phal_installed(needs):
+                continue
             src = self._start(name, cls)
             if src is not None:
                 made[name] = src
@@ -228,6 +239,8 @@ class CalendarPlugin(PHALPlugin):
     # ---- bus ---------------------------------------------------------------------
     def _safe(self, msg_type, handler):
         def run(message: Message):
+            if (message.context or {}).get("peers_borrow"):
+                return              # for the house that lends it (peers), not for this manager
             try:
                 with self.lock:
                     data = handler(message)

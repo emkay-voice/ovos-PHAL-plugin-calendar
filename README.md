@@ -28,6 +28,11 @@ pip install ovos-PHAL-plugin-calendar
   occurrences, in the device's own time zone (16:00 stays 16:00 over summer
   time).
 - **Lists by name, as said.** "indkøb" finds "Indkøb"; "mælk" finds the item.
+- **The family's from the house.** Where
+  [peers](https://github.com/emkay-voice/ovos-PHAL-plugin-peers) is, the built-in
+  `house` source asks the house that lends its calendar and lists alongside –
+  one answer from yours and the family's; the shopping list is the house's,
+  shared by everyone.
 - **More sources as plugins** (`opm.calendar`): a calendar address (ICS),
   Home Assistant, CalDAV, Google and Microsoft – see SPEC.md 5.
 

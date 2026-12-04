@@ -38,7 +38,8 @@ Looked at and left: OVOSHatchery's ovos-skill-calendar (2020, unmaintained), ovo
 ```
 
 - **`id`**: `<source>:<its own id>`, stable.
-- **`kind`**: `events` (appointments), `schedule` (a week that repeats, 2.3) or `subscription` (read only, from an address: school, sport, the bin collection, holidays).
+- **`kind`**: `events` (appointments, and what repeats yearly: birthdays), `schedule` (a cycle of weeks that repeats, 2.3) or `subscription` (read only, from an address: school, sport, the bin collection, holidays).
+- **Many of them.** A household has as many calendars and schedules as it wants – most will have one family calendar, and maybe "Fødselsdage", a schedule per child and one for the bins.
 - **`owner`**: `me` (this device's, or its person's) or `house` (lent by the house, part 4) – so a skill can say "and in the family calendar".
 - **`person`**: whose it is when it is one person's (Emil's school week, Mum's shifts), else null.
 
@@ -54,7 +55,15 @@ Times are ISO 8601 with their offset; all-day events give dates. A recurring eve
 
 ### 2.3 Schedules
 
-A calendar of kind `schedule`: a week that repeats, for one person or the household – the school week, work shifts, training, whose turn it is to cook – kept by the manager itself (a small JSON store; alerts has none), filled in on the control panel page (a week grid), or taken from a source that has it. A schedule may repeat every second week (week A/B) too. "What does Emil have tomorrow?" is Emil's `schedule` calendars, tomorrow.
+A schedule is events that repeat in a fixed cycle of whole weeks – 1 week (the school week), 2 weeks (week A/B, the bins), 4 weeks (a shift roster), or any other number – for one person or the household. What makes it a schedule is only how it is filled in and shown: **one cycle in a grid** on the control panel page (days × times, a cycle of N weeks), which then repeats from a start date until an end date (the school year) or for ever.
+
+Underneath it is ordinary recurring events (weekly, every N weeks), so:
+
+- the contract answers them as events too – "what are we doing today?" includes Emil's school day, and the calendar skill sees them like anything else;
+- a source that keeps recurring events (CalDAV, Google) can keep a schedule as well; the manager's own small store keeps them when nothing else does;
+- a calendar of kind `schedule` carries its cycle: `{"kind": "schedule", "cycle_weeks": 2, "starts": "2026-08-10", "ends": "2027-06-26"}`.
+
+What repeats every year – birthdays, anniversaries – belongs in a **calendar** ("Fødselsdage"), as yearly recurring events, not in a schedule: a twelve-month grid is nothing to fill in, a yearly event is. Holidays come from a calendar address (ICS). The bins: the municipality's calendar address if it gives one, else a schedule with a two-week cycle.
 
 ### 2.4 Lists
 
@@ -170,10 +179,9 @@ Where our skills are installed, alerts' own calendar and list intents are left o
 
 **Not this:** alarms and timers (alerts', on the device); waking devices to say a reminder (the house saying it on the devices – emkay-home#50).
 
-**Decided:** who answers what (6), with alerts' calendar and list intents left out where our skills are; the house's data stays in the house – not copied to devices outside it through My Emkay (4); work with ovos-skill-alerts – it keeps what rings and the device's own data and is the device's source; our own skills for what alerts doesn't do (family calendar, shared lists, schedules); one manager for calendars and lists; sources as plugins (`opm.calendar`); a schedule is a calendar of kind `schedule`.
+**Decided:** who answers what (6), with alerts' calendar and list intents left out where our skills are; the house's data stays in the house – not copied to devices outside it through My Emkay (4); as many calendars and schedules as wanted, each with an owner and maybe a person; a schedule is a cycle of whole weeks, what repeats yearly is a calendar (2.3); work with ovos-skill-alerts – it keeps what rings and the device's own data and is the device's source; our own skills for what alerts doesn't do (family calendar, shared lists, schedules); one manager for calendars and lists; sources as plugins (`opm.calendar`); a schedule is a calendar of kind `schedule`.
 
 **Open:**
 
 1. **#508** merged – or the alerts source read only until it is.
 2. **My Emkay:** sync carrying alerts' store and the manager's schedules (4).
-3. **One family calendar, or one per person** in the house: probably both, each with an owner and a person set on the panel.

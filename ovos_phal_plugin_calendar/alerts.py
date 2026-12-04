@@ -19,6 +19,7 @@ from .times import parse
 REMINDER, EVENT, TODO = 2, 3, 4
 DAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 CACHE_SECONDS = 5
+AWAY_SECONDS = 60           # not answering: not asked again for a minute (no wait on every question)
 
 
 class AlertsSource(CalendarSource):
@@ -31,12 +32,14 @@ class AlertsSource(CalendarSource):
         self.timeout = float(self.config.get("timeout", 2))
         self._cache = None
         self._cached_at = 0.0
+        self._away_until = 0.0
         if bus is not None:
             for t in ("ovos.alerts.create.response", "ovos.alerts.cancel.response"):
                 bus.on(t, lambda m: self._forget())
 
     def _forget(self):
         self._cache = None
+        self._away_until = 0.0
 
     def _alerts(self) -> dict:
         """ident -> alert data, from the skill (a few seconds' cache: one question, one ask)."""
@@ -44,11 +47,14 @@ class AlertsSource(CalendarSource):
             return self._cache
         if self.bus is None:
             return {}
+        if time.time() < self._away_until:
+            raise SourceError("source_unavailable", "ovos-skill-alerts didn't answer")
         from ovos_bus_client.message import Message
         reply = self.bus.wait_for_response(
             Message("ovos.alerts.get_alerts", {"alert_type": "all", "disposition": "pending"}),
             "ovos.alerts.get_alerts.response", self.timeout)
         if reply is None:
+            self._away_until = time.time() + AWAY_SECONDS
             raise SourceError("source_unavailable", "ovos-skill-alerts didn't answer")
         found = {}
         for ident, raw in (reply.data or {}).items():

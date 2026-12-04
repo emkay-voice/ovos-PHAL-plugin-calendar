@@ -1,13 +1,14 @@
-"""The ``my`` source: your own calendars, schedules and lists, on every device of yours.
+"""The ``my`` source: your own calendars, schedules and lists.
 
-Kept with My Emkay's messages for skills (ovos-PHAL-plugin-sync):
-``ovos.sync.set`` / ``ovos.sync.get`` in the namespace ``ovos-PHAL-plugin-calendar``,
-one value per calendar, event, list and item, the newest change winning. A
-removed one stays as removed (``"deleted": true``), so it doesn't come back
-from a device that was offline. Without My Emkay in a group, sync still
-remembers on the one device; without the sync plugin at all, the records are
-only in this source's own file (which is also its copy while sync is away).
+Built in, it keeps them in a file on this device. A plugin may give the same
+source a way to follow you to your other devices - ovos-calendar-plugin-sync
+does it with ovos-PHAL-plugin-sync - by making its records something else
+(``make_records``); the records are the same either way, so nothing is lost
+when one is installed.
 
+One record per calendar, event, list and item, each with the time it changed
+(``t``); a removed one stays as removed (``"deleted": true``), so a copy
+elsewhere can tell it was removed and not just missing.
 Keys: ``cal/<id>``, ``ev/<id>``, ``list/<id>``, ``item/<list id>/<id>``.
 """
 from __future__ import annotations
@@ -17,12 +18,9 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
 
 from .source import CalendarSource, SourceError
-
-NS = "ovos-PHAL-plugin-calendar"
-PROBE_EVERY = 60                 # seconds between asks for sync when it didn't answer
 
 EVENT_FIELDS = ("title", "start", "end", "all_day", "where", "person", "repeat", "notes")
 CALENDAR_FIELDS = ("title", "kind", "person", "cycle_weeks", "starts", "ends")
@@ -38,21 +36,12 @@ def new_id() -> str:
 
 
 class Records:
-    """The records, in a file here and - when ovos-PHAL-plugin-sync answers - in My Emkay."""
+    """The records, in a file in the source's folder (``my.json``)."""
 
-    def __init__(self, folder: Optional[Path], bus=None, timeout: float = 2.0,
-                 on_change: Optional[Callable[[set], None]] = None):
+    def __init__(self, folder: Optional[Path]):
         self.file = Path(folder) / "my.json" if folder else None
-        self.bus = bus
-        self.timeout = timeout
-        self.on_change = on_change
         self.lock = threading.RLock()
         self.data: dict = self._load()
-        self.synced = False
-        self.last_probe = 0.0
-        if bus is not None:
-            bus.on("ovos.sync.changed", self._sync_changed)
-            self.probe()
 
     def _load(self) -> dict:
         try:
@@ -68,44 +57,23 @@ class Records:
         tmp.write_text(json.dumps(self.data, ensure_ascii=False))
         tmp.replace(self.file)
 
-    def _send(self, key: str, value: dict) -> None:
-        from ovos_bus_client.message import Message
-        self.bus.emit(Message("ovos.sync.set", {"ns": NS, "key": key, "value": value}))
+    # what a plugin's records do besides keeping the file
+    def refresh(self) -> None:
+        """Before reading: catch up with elsewhere, if there is an elsewhere."""
 
-    def probe(self) -> bool:
-        """Ask My Emkay for the records; give it what is newer here. True when it answered."""
-        if self.bus is None:
-            return False
-        from ovos_bus_client.message import Message
-        self.last_probe = time.time()
-        reply = self.bus.wait_for_response(Message("ovos.sync.get", {"ns": NS}),
-                                           "ovos.sync.get.response", self.timeout)
-        if reply is None or not isinstance(reply.data.get("values"), dict):
-            return False
+    def stored(self, key: str, value: dict) -> None:
+        """After writing: tell elsewhere, if there is an elsewhere."""
+
+    def replace(self, data: dict) -> set:
+        """Take these records as they are now (from elsewhere); the keys that changed."""
         with self.lock:
-            theirs = {k: v for k, v in reply.data["values"].items() if isinstance(v, dict)}
-            for key, mine in self.data.items():
-                if mine.get("t", 0) > (theirs.get(key) or {}).get("t", 0):
-                    self._send(key, mine)
-                    theirs[key] = mine
-            changed = {k for k in set(theirs) | set(self.data) if theirs.get(k) != self.data.get(k)}
-            self.data = theirs
-            self.synced = True
+            changed = {k for k in set(data) | set(self.data) if data.get(k) != self.data.get(k)}
+            self.data = data
             self._save()
-        if changed and self.on_change:
-            self.on_change(changed)
-        return True
-
-    def _sync_changed(self, message) -> None:
-        if NS in (message.data.get("ns") or []):
-            self.probe()
-
-    def _maybe_probe(self) -> None:
-        if self.bus is not None and not self.synced and time.time() - self.last_probe > PROBE_EVERY:
-            self.probe()
+        return changed
 
     def all(self) -> dict:
-        self._maybe_probe()
+        self.refresh()
         with self.lock:
             return dict(self.data)
 
@@ -118,10 +86,7 @@ class Records:
         with self.lock:
             self.data[key] = value
             self._save()
-        if self.synced:
-            self._send(key, value)
-        else:
-            self._maybe_probe()
+        self.stored(key, value)
         return value
 
     def delete(self, key: str) -> None:
@@ -130,14 +95,31 @@ class Records:
 
 class MySource(CalendarSource):
     name = "my"
-    display_name = "My Emkay"
+    display_name = "Yours, on this device"
     lists_too = True
 
-    def __init__(self, config=None, secrets=None, state_dir=None, bus=None,
-                 on_change: Optional[Callable[[set], None]] = None):
+    def __init__(self, config=None, secrets=None, state_dir=None, bus=None):
         super().__init__(config, secrets, state_dir, bus)
-        self.records = Records(self.state_dir, bus, float(self.config.get("sync_timeout", 2)),
-                               on_change)
+        self.records = self.make_records()
+
+    def make_records(self) -> Records:
+        return Records(self.state_dir)
+
+    def keys_changed(self, keys: set) -> None:
+        """Records changed elsewhere: tell the manager which calendars and lists."""
+        cals, lists = set(), set()
+        for key in keys:
+            kind, _, rest = key.partition("/")
+            if kind == "cal":
+                cals.add(rest)
+            elif kind == "ev":
+                ev = self.records.data.get(key) or {}
+                cals.add(ev.get("calendar") or rest)
+            elif kind == "list":
+                lists.add(rest)
+            elif kind == "item":
+                lists.add(rest.split("/", 1)[0])
+        self.changed(cals, lists)
 
     def _live(self, prefix: str) -> dict:
         return {k[len(prefix):]: v for k, v in self.records.all().items()

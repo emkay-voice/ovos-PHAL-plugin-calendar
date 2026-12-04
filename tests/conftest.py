@@ -53,26 +53,6 @@ class FakeBus:
             return [m for m in self.emitted if m.msg_type == msg_type]
 
 
-class FakeSync:
-    """ovos-PHAL-plugin-sync's values for skills: newest wins, per ns and key."""
-
-    def __init__(self, bus):
-        self.bus = bus
-        self.values = {}
-        self.on = True
-        bus.on("ovos.sync.set", self.set)
-        bus.on("ovos.sync.get", self.get)
-
-    def set(self, m):
-        if self.on:
-            self.values.setdefault(m.data["ns"], {})[m.data["key"]] = m.data["value"]
-            self.bus.emit(m.response({}))
-
-    def get(self, m):
-        if self.on:
-            self.bus.emit(m.response({"values": dict(self.values.get(m.data["ns"], {}))}))
-
-
 class FakeAlerts:
     """ovos-skill-alerts' get_alerts: ident -> the alert's data as a JSON string."""
 

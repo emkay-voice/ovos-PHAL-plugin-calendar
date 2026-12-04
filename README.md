@@ -14,11 +14,11 @@ pip install ovos-PHAL-plugin-calendar
 
 ## What it does
 
-- **Yours, on every device of yours.** Your own calendars, schedules and lists
-  are the built-in `my` source. With
-  [My Emkay](https://github.com/emkay-voice/ovos-PHAL-plugin-sync) they follow you to
-  every Emkay of yours, with no server. Without it they are kept on the one
-  device.
+- **Yours.** Your own calendars, schedules and lists are the built-in `my`
+  source, kept on the device. With
+  [ovos-calendar-plugin-sync](https://github.com/emkay-voice/ovos-calendar-plugin-sync)
+  they follow you to all your devices through ovos-PHAL-plugin-sync, with no
+  server – a plugin may take a built-in source's place.
 - **What [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) holds**
   is seen too, read only: its reminders and events in the calendar, its todo
   lists as lists. Alerts keeps what rings.

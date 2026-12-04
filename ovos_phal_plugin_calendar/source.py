@@ -38,6 +38,7 @@ class CalendarSource:
         self.secrets = secrets or {}
         self.state_dir = Path(state_dir) if state_dir else None
         self.bus = bus
+        self.on_changed = None       # set by the manager: (source name, calendar ids, list ids)
 
     # ---- calendars -----------------------------------------------------------
     def calendars(self) -> list:
@@ -88,6 +89,11 @@ class CalendarSource:
         raise SourceError("read_only")
 
     # ---- changes and life ------------------------------------------------------
+    def changed(self, calendars=(), lists=()) -> None:
+        """Tell the manager now that something changed (its own ids) - else it learns at poll()."""
+        if self.on_changed and (calendars or lists):
+            self.on_changed(self.name, set(calendars), set(lists))
+
     def poll(self) -> list:
         """Ids changed since last time (its own), for ovos.calendar.changed / ovos.lists.changed."""
         return []

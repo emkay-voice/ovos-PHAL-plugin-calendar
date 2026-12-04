@@ -1,11 +1,11 @@
 # The calendar and lists contract – draft 0.1
 
-> **Status: draft.** The manager with the `my` and `alerts` sources is in 0.1.0a1; names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/dev/docs/LENDING.md), part 5).
+> **Status: draft.** The manager with the `my` and `alerts` sources is in 0.1.0a1, and the sources ics and sync; names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/dev/docs/LENDING.md), part 5).
 
-A household's calendars, its shopping list and its schedules – the children's school week, work shifts, training – on one device, following a person between their devices, or shared by the house – through one contract on the bus, whatever keeps them: your own devices (My Emkay), Home Assistant, Nextcloud, Google, Microsoft.
+A household's calendars, its shopping list and its schedules – the children's school week, work shifts, training – on one device, following a person between their devices, or shared by the house – through one contract on the bus, whatever keeps them: this device, your own devices (ovos-PHAL-plugin-sync), Home Assistant, Nextcloud, Google, Microsoft.
 
 ```
- ovos-skill-calendar  ─┐                                                     ┌─ my (built in: yours, on every device of yours – My Emkay)
+ ovos-skill-calendar  ─┐                                                     ┌─ my (built in: yours, here – or on all your devices: ovos-calendar-plugin-sync)
  ovos-skill-lists     ─┼── bus contract ── ovos-PHAL-plugin-calendar ── source API ─┼─ alerts (what ovos-skill-alerts holds on this device)
  ovos-skill-schedule  ─┤  (ovos.calendar.*,     (manager)                          ├─ ovos-calendar-plugin-ics
  control panel, GUI   ─┘   ovos.lists.*)                                           ├─ ovos-calendar-plugin-homeassistant
@@ -18,13 +18,13 @@ The same shape as the home ([ovos-PHAL-plugin-home](https://github.com/emkay-voi
 
 ## 1. Working with what OVOS has
 
-**[ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts)** (OpenVoiceOS, in `ovos-core[skills-essential]` and in Emkay) sets alarms, timers, reminders, events and todo lists by voice, in many languages, and syncs reminders, events and todos with CalDAV. It keeps them in its own file – which My Emkay doesn't carry – and others could only read them (`ovos.alerts.get_alerts`). **OpenVoiceOS/ovos-skill-alerts#508** adds `ovos.alerts.create` and `ovos.alerts.cancel`, so other skills can make and cancel alerts too – quietly, the asker speaks.
+**[ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts)** (OpenVoiceOS, in `ovos-core[skills-essential]` and in Emkay) sets alarms, timers, reminders, events and todo lists by voice, in many languages, and syncs reminders, events and todos with CalDAV. It keeps them in its own file – which ovos-PHAL-plugin-sync doesn't carry – and others could only read them (`ovos.alerts.get_alerts`). **OpenVoiceOS/ovos-skill-alerts#508** adds `ovos.alerts.create` and `ovos.alerts.cancel`, so other skills can make and cancel alerts too – quietly, the asker speaks.
 
 So alerts and the new pieces **work together**, the way the exercise coach uses the jam band:
 
 - **Alerts keeps what rings:** alarms, timers, reminders – on the device where they were set, with its intents, its sounds, its GUI. A reminder our skills set ("an hour before Emil's football") is set *in alerts* (`ovos.alerts.create`), so alerts rings it.
 - **Alerts is a source** too (`alerts`, 5.3): what it holds on this device – its reminders, and events and lists made with it before – is seen by the calendar and lists skills ("what are we doing today?" includes the dentist reminder).
-- **Your own calendars, lists and schedules live in the manager's `my` source** (5.3), kept with [My Emkay](https://github.com/emkay-voice/ovos-PHAL-plugin-sync)'s own messages – so they follow you to every Emkay of yours, with no server, and work on one device that shares with nobody too.
+- **Your own calendars, lists and schedules live in the `my` source** (5.3): built in, on this device; with [ovos-calendar-plugin-sync](https://github.com/emkay-voice/ovos-calendar-plugin-sync), on all your devices through [ovos-PHAL-plugin-sync](https://github.com/emkay-voice/ovos-PHAL-plugin-sync) (Emkay's *My Emkay*), with no server. The manager itself knows nothing of sync.
 - **Our skills** speak the contract: one answer from your calendar and the family's, lists ticked off on the screen, schedules.
 - **No sentence twice** – 6.
 
@@ -109,17 +109,17 @@ An item may be named by its text as said (`said`: "mælk"; the one not yet done 
 
 ### 3.3 Changes
 
-`ovos.calendar.changed` and `ovos.lists.changed` `{"ids": […]}` when something changed – here, at a source, or on another of your devices (My Emkay's `ovos.sync.changed`) – events in peers' sense: they go to whoever borrows.
+`ovos.calendar.changed` and `ovos.lists.changed` `{"ids": […]}` when something changed – here, at a source, or on another of your devices (a source tells the manager at once, or when asked: `poll()`) – events in peers' sense: they go to whoever borrows.
 
 ### 3.4 Administration (control panel)
 
 `ovos.calendar.sources.get` → `{"sources": [{"name", "display_name", "enabled", "status", "built_in", "config", "has_secrets"}], "default_calendar"}`; `ovos.calendar.source.update` `{"name", "enabled"?, "config"?, "secrets"?}` (the source is started again with them); `ovos.calendar.default.set` `{"calendar"}` (admin). A source with several calendars (ICS addresses) keeps them in its own config. Never lent (peers' `admin` isn't offered by default). Secrets are kept by the manager and never answered.
 
-## 4. Sharing: one device, My Emkay, the house
+## 4. Sharing: one device, your devices, the house
 
-- **Yours, everywhere you are:** your calendars, lists and schedules are the `my` source. On a device that shares with nobody it simply keeps them there; in My Emkay they follow you to every Emkay of yours – the work PC knows what the bedroom Emkay was told – sealed, with no server.
+- **Yours, everywhere you are:** your calendars, lists and schedules are the `my` source. Built in, it keeps them on the device; with ovos-calendar-plugin-sync they follow you to every Emkay of yours – the work PC knows what the bedroom Emkay was told – sealed, with no server.
 - **The house** lends `ovos.calendar` and `ovos.lists` with peers: the family calendar, the shopping list, the household's schedules – from the house's own sources (`my` on the house, Home Assistant, Nextcloud …). The permits are the house's – a child's Emkay may read the family calendar and add to the shopping list without moving appointments, if the house says so.
-- **The house's stays in the house.** A device outside the house (the work PC) doesn't see the family's calendar or lists: peers lends on the LAN only, and copying the house's data into a person's My Emkay would be one more sync with its own problems (how fresh, what was added away from home). Decided: not for now. A family that keeps its calendar in a service reachable from anywhere (Google, Microsoft, Nextcloud, Home Assistant with remote access) can give the work PC that same source directly.
+- **The house's stays in the house.** A device outside the house (the work PC) doesn't see the family's calendar or lists: peers lends on the LAN only, and copying the house's data into a person's sync would be one more sync with its own problems (how fresh, what was added away from home). Decided: not for now. A family that keeps its calendar in a service reachable from anywhere (Google, Microsoft, Nextcloud, Home Assistant with remote access) can give the work PC that same source directly.
 - **The house as a source.** A device with a manager of its own still wants the house's: its manager has **the house** as one more source (`owner: "house"`), which asks the house's manager through peers and takes only the house's answers – offers lent *alongside* a local namespace (peers' SPEC.md 2.3, planned). Then "what are we doing today?" is answered once, from your calendar and the family's.
 - **A device without a manager** that only borrows simply gets the house's answers as the contract.
 
@@ -151,7 +151,7 @@ Fetching and caching are the source's own; the manager asks and merges.
 
 ### 5.3 The first sources, in order
 
-1. **my** (built in) – yours: calendars, schedules and lists kept with My Emkay's messages for skills (`ovos.sync.set` / `ovos.sync.get`, ns `ovos-PHAL-plugin-calendar`): one value per calendar, event, list and item, newest change wins – a removed one is kept as removed, so it doesn't come back from a device that was offline. Without My Emkay in a group, sync still remembers on the one device; without the sync plugin at all, the manager keeps the same records in its own state folder.
+1. **my** (built in) – yours: calendars, schedules and lists in a file on this device, one record per calendar, event, list and item, each with the time it changed, a removed one kept as removed. A plugin may take a built-in source's place (`opm.calendar` entry point with the same name): **ovos-calendar-plugin-sync** keeps the same records with ovos-PHAL-plugin-sync's messages for skills (`ovos.sync.set` / `ovos.sync.get`, ns `ovos-PHAL-plugin-calendar`), newest change wins, so they follow you to all your devices – what was kept before is given to sync when it answers.
 2. **alerts** – what ovos-skill-alerts holds on this device: its reminders, events and lists, read with `ovos.alerts.get_alerts` (works today); reminders made and cancelled with `ovos.alerts.create` / `.cancel` (#508).
 3. **ics** – a calendar address, read only: school (if its system gives one), sport, the bin collection, holidays.
 4. **homeassistant** – Home Assistant's calendar and to-do entities, which already bring Google, CalDAV, Todoist, Bring! and more: little work, a lot gained, for a house with Home Assistant.
@@ -184,7 +184,7 @@ Where our skills are installed, alerts' own calendar and list intents are left o
 **Not this:** alarms and timers (alerts', on the device); waking devices to say a reminder (the house saying it on the devices – emkay-home#50).
 
 **Decided:**
-- your own calendars, lists and schedules live in the manager's `my` source on My Emkay's messages, so they follow you to every Emkay of yours (alerts' own file doesn't);
+- your own calendars, lists and schedules live in the `my` source; built in on the device, and on all your devices with ovos-calendar-plugin-sync – the manager stays plain OVOS and knows nothing of sync (alerts' own file isn't carried);
 - alerts keeps what rings, and is a source for what it holds; our own skills for the calendar, lists and schedules; who answers what (6), with alerts' calendar and list intents left out where our skills are;
 - the house's data stays in the house – not copied to devices outside it (4);
 - as many calendars and schedules as wanted, each with an owner and maybe a person; a schedule is a cycle of whole weeks, what repeats yearly is a calendar (2.3);

@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from ovos_bus_client.message import Message
 
-from conftest import FakeBus, FakeSync
+from conftest import FakeBus
 
 CPH = ZoneInfo("Europe/Copenhagen")
 
@@ -140,54 +140,7 @@ def test_without_alerts_the_rest_still_answers(plugin, bus):
     assert len(bus.ask("ovos.calendar.events.get", {"start": day(2026, 12, 8), "end": day(2026, 12, 9)})["events"]) == 1
 
 
-# ---- My Emkay -----------------------------------------------------------------------
-
-def _two_devices(plugin, tmp_path):
-    values = {}
-    devices = []
-    for name in ("bedroom", "work"):
-        b = FakeBus()
-        s = FakeSync(b)
-        s.values = values                                        # one storage, as My Emkay is
-        devices.append((b, s, plugin(folder=tmp_path / name, on_bus=b)))
-    return devices
-
-
-def test_your_own_follow_you_to_your_other_devices(plugin, tmp_path):
-    (bed, _, _), (work, _, _) = _two_devices(plugin, tmp_path)
-    bed.ask("ovos.lists.add", {"title": "Indkøb"})
-    bed.ask("ovos.lists.item.add", {"list": "indkøb", "text": "mælk"})
-    bed.ask("ovos.calendar.event.add", {"title": "Hent Sonia", "start": day(2026, 12, 4, 17)})
-    # My Emkay tells the work PC something changed
-    work.emit(Message("ovos.sync.changed", {"ns": ["ovos-PHAL-plugin-calendar"]}))
-    assert work.all("ovos.lists.changed") and work.all("ovos.calendar.changed")
-    assert [i["text"] for i in work.ask("ovos.lists.items.get", {"list": "indkøb"})["items"]] == ["mælk"]
-    got = work.ask("ovos.calendar.events.get", {"start": day(2026, 12, 4), "end": day(2026, 12, 5)})["events"]
-    assert [e["title"] for e in got] == ["Hent Sonia"]
-
-
-def test_a_removed_one_does_not_come_back_from_a_device_that_was_away(plugin, tmp_path):
-    (bed, _, _), (work, work_sync, _) = _two_devices(plugin, tmp_path)
-    bed.ask("ovos.lists.add", {"title": "Indkøb"})
-    bed.ask("ovos.lists.item.add", {"list": "indkøb", "text": "mælk"})
-    work.emit(Message("ovos.sync.changed", {"ns": ["ovos-PHAL-plugin-calendar"]}))
-    bed.ask("ovos.lists.item.remove", {"list": "indkøb", "text": "mælk"})
-    work.emit(Message("ovos.sync.changed", {"ns": ["ovos-PHAL-plugin-calendar"]}))
-    assert work.ask("ovos.lists.items.get", {"list": "indkøb"})["items"] == []
-
-
-def test_without_my_emkay_it_remembers_here_and_shares_when_sync_comes(plugin, bus, tmp_path):
-    from ovos_phal_plugin_calendar import my
-    p = plugin()                                                 # no sync plugin answering
-    bus.ask("ovos.lists.add", {"title": "Indkøb"})
-    bus.ask("ovos.lists.item.add", {"list": "indkøb", "text": "mælk"})
-    assert (tmp_path / "my" / "my.json").exists()
-    sync = FakeSync(bus)                                         # sync starts later
-    p.manager.sources["my"].records.last_probe -= my.PROBE_EVERY + 1
-    assert [i["text"] for i in bus.ask("ovos.lists.items.get", {"list": "indkøb"})["items"]] == ["mælk"]
-    stored = sync.values["ovos-PHAL-plugin-calendar"]
-    assert any(k.startswith("item/") and v["text"] == "mælk" for k, v in stored.items())
-
+# ---- yours ---------------------------------------------------------------------------
 
 def test_kept_over_a_restart(plugin, bus, tmp_path):
     plugin()
@@ -211,3 +164,27 @@ def test_sources_and_the_default_calendar(plugin, bus):
     off = bus.ask("ovos.calendar.source.update", {"name": "alerts", "enabled": False})
     assert not {s["name"]: s for s in off["sources"]}["alerts"]["enabled"]
     assert bus.ask("ovos.calendar.source.update", {"name": "nope"})["error"]["code"] == "not_found"
+
+
+def test_a_plugin_may_take_the_place_of_a_built_in_source(plugin, bus, tmp_path, monkeypatch):
+    from ovos_phal_plugin_calendar import my
+    import ovos_phal_plugin_calendar as cal
+    plugin()
+    bus.ask("ovos.lists.add", {"title": "Indkøb"})            # kept by the built-in one
+
+    class Followed(my.MySource):
+        display_name = "Yours, everywhere"
+    monkeypatch.setattr(cal, "find_sources", lambda: {"my": Followed})
+    again = FakeBus()
+    p = plugin(on_bus=again)
+    assert isinstance(p.manager.sources["my"], Followed)
+    assert [li["title"] for li in again.ask("ovos.lists.get")["lists"]] == ["Indkøb"]   # same records
+    srcs = {s["name"]: s for s in again.ask("ovos.calendar.sources.get")["sources"]}
+    assert not srcs["my"]["built_in"] and srcs["my"]["display_name"] == "Yours, everywhere"
+    # what changed elsewhere reaches the bus
+    src = p.manager.sources["my"]
+    data = src.records.all()
+    lid = next(k for k in data if k.startswith("list/"))
+    changed = dict(data, **{f"item/{lid[5:]}/x1": {"text": "mælk", "done": False, "t": 1}})
+    src.keys_changed(src.records.replace(changed))
+    assert again.all("ovos.lists.changed")[-1].data["ids"] == ["my:" + lid[5:]]

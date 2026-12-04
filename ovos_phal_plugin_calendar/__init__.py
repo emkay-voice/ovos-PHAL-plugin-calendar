@@ -1,9 +1,11 @@
 """ovos-PHAL-plugin-calendar: one calendar and one set of lists for OpenVoiceOS.
 
-The manager. It loads the sources - ``my`` (yours, on every device of yours
-through My Emkay) and ``alerts`` (what ovos-skill-alerts holds) built in,
-others through the entry point group ``opm.calendar`` - merges them, and
-speaks the ``ovos.calendar.*`` / ``ovos.lists.*`` contract on the bus.
+The manager. It loads the sources - ``my`` (yours, kept on this device) and
+``alerts`` (what ovos-skill-alerts holds) built in, others through the entry
+point group ``opm.calendar``, where a plugin may also take a built-in one's
+place (ovos-calendar-plugin-sync makes ``my`` follow you to your other
+devices) - merges them, and speaks the ``ovos.calendar.*`` / ``ovos.lists.*``
+contract on the bus.
 SPEC.md is the contract; this is the first implementation of it.
 
 Configuration, in mycroft.conf:
@@ -140,7 +142,7 @@ class CalendarPlugin(PHALPlugin):
         return conf
 
     def _make_sources(self) -> dict[str, CalendarSource]:
-        classes = {**find_sources(), **BUILT_IN}
+        classes = self._installed()
         made = {}
         for ep_name, cls in classes.items():
             name = getattr(cls, "name", "") or ep_name
@@ -152,11 +154,19 @@ class CalendarPlugin(PHALPlugin):
                 made[name] = src
         return made
 
+    @staticmethod
+    def _installed() -> dict[str, type]:
+        """Built in, then the installed plugins - one may take a built-in one's place."""
+        found = dict(BUILT_IN)
+        for ep_name, cls in find_sources().items():
+            found[getattr(cls, "name", "") or ep_name] = cls
+        return found
+
     def _start(self, name: str, cls) -> Optional[CalendarSource]:
         conf = self._source_config(name)
         try:
-            kwargs = {"on_change": self._my_changed} if cls is MySource else {}
-            src = cls(conf, self.secrets.get(name, {}), self.folder / name, self.bus, **kwargs)
+            src = cls(conf, self.secrets.get(name, {}), self.folder / name, self.bus)
+            src.on_changed = self._source_changed
             self.status[name] = "ok"
             return src
         except Exception as e:
@@ -165,18 +175,9 @@ class CalendarPlugin(PHALPlugin):
             return None
 
     # ---- changes -----------------------------------------------------------------
-    def _my_changed(self, keys: set) -> None:
-        """My Emkay brought changes from another device of yours."""
-        cal_ids, list_ids = set(), set()
-        for key in keys:
-            kind, _, rest = key.partition("/")
-            if kind in ("cal", "ev"):
-                cal_ids.add("my:" + rest)
-            elif kind == "list":
-                list_ids.add("my:" + rest)
-            elif kind == "item":
-                list_ids.add("my:" + rest.split("/", 1)[0])
-        self._changed(cal_ids, list_ids)
+    def _source_changed(self, name: str, cals: set, lists: set) -> None:
+        """A source says something changed (at a service, or on another device of yours)."""
+        self._changed({f"{name}:{i}" for i in cals}, {f"{name}:{i}" for i in lists})
 
     def _changed(self, cal_ids=(), list_ids=()) -> None:
         if cal_ids:
@@ -307,21 +308,18 @@ class CalendarPlugin(PHALPlugin):
 
     # administration (the control panel; never lent)
     def handle_sources(self, message):
-        installed = {**find_sources(), **BUILT_IN}
         out = []
-        for name, cls in sorted(installed.items()):
-            name = getattr(cls, "name", "") or name
+        for name, cls in sorted(self._installed().items()):
             out.append({"name": name, "display_name": getattr(cls, "display_name", "") or name,
                         "enabled": name in self.manager.sources, "status": self.status.get(name, "off"),
-                        "built_in": name in BUILT_IN, "config": self._source_config(name),
+                        "built_in": BUILT_IN.get(name) is cls, "config": self._source_config(name),
                         "has_secrets": bool(self.secrets.get(name))})
         return {"sources": out, "default_calendar": self._default_or_none()}
 
     def handle_source_update(self, message):
         d = message.data
         name = d.get("name", "")
-        installed = {**find_sources(), **BUILT_IN}
-        cls = next((c for n, c in installed.items() if (getattr(c, "name", "") or n) == name), None)
+        cls = self._installed().get(name)
         if cls is None:
             raise SourceError("not_found", name)
         conf = self.local.setdefault("sources", {}).setdefault(name, {})

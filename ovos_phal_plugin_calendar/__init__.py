@@ -148,8 +148,8 @@ class CalendarPlugin(PHALPlugin):
         for name, handler in page.items():
             self.bus.on("ovos.calendar.panel." + name, self._safe_panel(handler))
 
-        self.poller = threading.Thread(target=self._poll_loop, name=PLUGIN, daemon=True)
-        self.poller.start()
+        self.poller = None
+        self._start_polling()
 
     # ---- settings and sources ------------------------------------------------------
     def _read_json(self, name: str) -> dict:
@@ -221,6 +221,19 @@ class CalendarPlugin(PHALPlugin):
             self.bus.emit(Message("ovos.calendar.changed", {"ids": sorted(cal_ids)}))
         if list_ids:
             self.bus.emit(Message("ovos.lists.changed", {"ids": sorted(list_ids)}))
+
+    def _start_polling(self) -> None:
+        """Ask the plugin sources what changed, every so often - only when there
+        are any (my, alerts and house say so themselves), and only where threads
+        are (an OVOS in a browser, Pyodide, has none: there they say it when asked)."""
+        if self.poller is not None or not any(n not in BUILT_IN for n in self.manager.sources):
+            return
+        try:
+            self.poller = threading.Thread(target=self._poll_loop, name=PLUGIN, daemon=True)
+            self.poller.start()
+        except RuntimeError as e:
+            self.poller = None
+            LOG.info(f"{PLUGIN}: no polling here ({e})")
 
     def _poll_loop(self) -> None:
         every = float(self._setting("poll", 300))
@@ -402,6 +415,7 @@ class CalendarPlugin(PHALPlugin):
             src = self._start(name, cls)
             if src is not None:
                 self.manager.sources[name] = src
+                self._start_polling()
         else:
             self.status[name] = "off"
         self._changed({f"{name}:*"}, {f"{name}:*"})

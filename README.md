@@ -1,4 +1,4 @@
-# ovos-PHAL-plugin-calendar
+# <img src='icon.png' card_color='#5C6BC0' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-calendar
 
 A household's calendars, its shopping list and its schedules (school, work
 shifts, training) for OpenVoiceOS: one contract on the bus

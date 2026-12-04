@@ -33,6 +33,7 @@ Homepage = "https://github.com/emkay-voice/ovos-PHAL-plugin-calendar"
 Issues = "https://github.com/emkay-voice/ovos-PHAL-plugin-calendar/issues"
 Contract = "https://github.com/emkay-voice/ovos-PHAL-plugin-calendar/blob/main/SPEC.md"
 Emkay = "https://github.com/emkay-voice/emkay"
+Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-PHAL-plugin-calendar/main/icon.png"
 
 [project.entry-points."opm.phal"]
 ovos-PHAL-plugin-calendar = "ovos_phal_plugin_calendar:CalendarPlugin"

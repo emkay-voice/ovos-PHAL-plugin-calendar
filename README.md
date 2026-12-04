@@ -1,16 +1,60 @@
 # ovos-PHAL-plugin-calendar
 
-**Spec only so far – nothing built yet.** A household's calendar, its shopping
-list and its schedules (school, work shifts, training) for OpenVoiceOS: one contract on the
-bus (`ovos.calendar.*`, `ovos.lists.*`), a manager, and sources as plugins –
-your own, following you between your devices with
-[My Emkay](https://github.com/emkay-voice/ovos-PHAL-plugin-sync) (the default),
-what [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) holds, a calendar address, Home Assistant, Nextcloud/CalDAV, Google,
-Microsoft – with skills of its own for the calendar, shared lists and the
-schedules, working together with alerts. A house can lend it to its
-devices with [peers](https://github.com/emkay-voice/ovos-PHAL-plugin-peers).
+A household's calendars, its shopping list and its schedules (school, work
+shifts, training) for OpenVoiceOS: one contract on the bus
+(`ovos.calendar.*`, `ovos.lists.*`), a manager, and sources as plugins. A house
+can lend it to its devices with
+[peers](https://github.com/emkay-voice/ovos-PHAL-plugin-peers).
 
-Read [SPEC.md](SPEC.md).
+```
+pip install ovos-PHAL-plugin-calendar
+```
+
+**Alpha.** The contract is [SPEC.md](SPEC.md) (draft 0.1).
+
+## What it does
+
+- **Yours, on every device of yours.** Your own calendars, schedules and lists
+  are the built-in `my` source. With
+  [My Emkay](https://github.com/emkay-voice/ovos-PHAL-plugin-sync) they follow you to
+  every Emkay of yours, with no server. Without it they are kept on the one
+  device.
+- **What [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) holds**
+  is seen too, read only: its reminders and events in the calendar, its todo
+  lists as lists. Alerts keeps what rings.
+- **Many calendars.** The family's, "Fødselsdage" with yearly events, and
+  schedules: a cycle of whole weeks (the school week, week A/B, a shift roster)
+  that repeats until the school year ends. Repeats are RRULEs, answered as
+  occurrences, in the device's own time zone (16:00 stays 16:00 over summer
+  time).
+- **Lists by name, as said.** "indkøb" finds "Indkøb"; "mælk" finds the item.
+- **More sources as plugins** (`opm.calendar`): a calendar address (ICS),
+  Home Assistant, CalDAV, Google and Microsoft – see SPEC.md 5.
+
+## On the bus
+
+```python
+bus.emit(Message("ovos.calendar.event.add", {"title": "Tandlæge", "start": "2026-12-08T10:00:00+01:00"}))
+bus.emit(Message("ovos.calendar.events.get", {"start": "2026-12-08", "end": "2026-12-09"}))
+bus.emit(Message("ovos.lists.item.add", {"list": "indkøb", "text": "mælk"}))
+bus.emit(Message("ovos.lists.item.update", {"list": "indkøb", "said": "mælk", "done": True}))
+```
+
+Every request is answered on `<request>.response` – SPEC.md 3.
+
+## Configuration
+
+In `mycroft.conf`; what the control panel sets goes over it.
+
+```json
+"PHAL": {
+  "ovos-PHAL-plugin-calendar": {
+    "sources": {"alerts": {"enabled": true}},
+    "default_calendar": "",
+    "poll": 300
+  }
+}
+```
 
 Made for [Emkay](https://github.com/emkay-voice/emkay) and
 [Emkay Home](https://github.com/emkay-voice/emkay-home), meant for any

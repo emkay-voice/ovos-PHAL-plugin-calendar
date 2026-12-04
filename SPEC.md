@@ -1,6 +1,6 @@
 # The calendar and lists contract – draft 0.1
 
-> **Status: draft, nothing built yet.** Names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/dev/docs/LENDING.md), part 5).
+> **Status: draft.** The manager with the `my` and `alerts` sources is in 0.1.0a1; names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/dev/docs/LENDING.md), part 5).
 
 A household's calendars, its shopping list and its schedules – the children's school week, work shifts, training – on one device, following a person between their devices, or shared by the house – through one contract on the bus, whatever keeps them: your own devices (My Emkay), Home Assistant, Nextcloud, Google, Microsoft.
 
@@ -53,7 +53,7 @@ Looked at and left: OVOSHatchery's ovos-skill-calendar (2020, unmaintained), ovo
  "all_day": false, "where": "Kvistgård stadion", "person": "Emil", "recurring": true}
 ```
 
-Times are ISO 8601 with their offset; all-day events give dates. A recurring event is answered as its occurrences in the asked range. Alerts' reminders are events with no end.
+Times are ISO 8601 with their offset (without one: the device's own time zone); all-day events give dates, the end the day after. A recurring event carries `repeat`, an RFC 5545 RRULE (`"FREQ=YEARLY"`, `"FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20270626"`), and is answered as its occurrences in the asked range – each with the series' `id`, `"recurring": true` and `series_start`, kept in the device's time zone (16:00 stays 16:00 over summer time). An answered event also says `calendar_title`, `owner`, `kind` (its calendar's) and `person` (its own, else its calendar's). Alerts' reminders are events with no end.
 
 ### 2.3 Schedules
 
@@ -84,26 +84,28 @@ Every request is answered on `<request>.response` with `message.response()` (it 
 
 | Request | Group | Data | Answer |
 |---|---|---|---|
-| `ovos.calendar.calendars.get` | read | `{}` | `{"calendars": [calendar…]}` |
+| `ovos.calendar.calendars.get` | read | `{}` | `{"calendars": [calendar…], "default"}` |
+| `ovos.calendar.calendar.add` | control | `{"title", "kind"?, "person"?, "cycle_weeks"?, "starts"?, "ends"?, "source"?}` | `{"ok": true, "calendar"}` |
+| `ovos.calendar.calendar.update` / `.remove` | control | `{"id", …fields}` / `{"id"}` | `{"ok": true, "calendar"?}` |
 | `ovos.calendar.events.get` | read | `{"start", "end", "calendars"?, "person"?, "owner"?}` | `{"events": [event…]}` |
-| `ovos.calendar.event.add` | control | `{"calendar"?, "title", "start", "end"?, "all_day"?, "where"?, "person"?}` | `{"ok": true, "event"}` |
+| `ovos.calendar.event.add` | control | `{"calendar"?, "title", "start", "end"?, "all_day"?, "where"?, "person"?, "repeat"?, "notes"?}` | `{"ok": true, "event"}` |
 | `ovos.calendar.event.update` | control | `{"id", …fields}` | `{"ok": true, "event"}` |
 | `ovos.calendar.event.remove` | control | `{"id"}` | `{"ok": true}` |
 
-Without `calendar`, an event goes to the default calendar (set on the panel; else the first of `my`).
+`calendar` may be an id or a title as said ("fødselsdage"). Without it, an event goes to the default calendar (set on the panel; else the first of `my`, made when there is none – "Min kalender"). An event added to a schedule without `repeat` gets the schedule's cycle (`FREQ=WEEKLY;INTERVAL=<cycle_weeks>`, until it `ends`). Updating or removing a recurring event changes the whole series.
 
 ### 3.2 Lists (`ovos.lists.*`)
 
 | Request | Group | Data | Answer |
 |---|---|---|---|
 | `ovos.lists.get` | read | `{}` | `{"lists": [list…]}` |
-| `ovos.lists.items.get` | read | `{"list"}` | `{"items": [item…]}` |
-| `ovos.lists.item.add` | control | `{"list", "text"}` | `{"ok": true, "item"}` |
-| `ovos.lists.item.update` | control | `{"list", "id", "done"?, "text"?}` | `{"ok": true, "item"}` |
-| `ovos.lists.item.remove` | control | `{"list", "id"}` | `{"ok": true}` |
+| `ovos.lists.items.get` | read | `{"list"}` | `{"list", "items": [item…]}` |
+| `ovos.lists.item.add` | control | `{"list", "text"}` | `{"ok": true, "list", "item"}` |
+| `ovos.lists.item.update` | control | `{"list", "id" or "said", "done"?, "text"?}` | `{"ok": true, "list", "item"}` |
+| `ovos.lists.item.remove` | control | `{"list", "id" or "said"}` | `{"ok": true, "list", "item"}` |
 | `ovos.lists.add` / `ovos.lists.remove` | control | `{"title"}` / `{"list"}` | `{"ok": true, "list"?}` |
 
-`list` may be an id or a title as said ("indkøb", "the shopping list") – the manager finds it, as `ovos.home.find` does for the home. When the house and you both have a list of that name, the house's (the shared one) is meant, and the answer says so (`owner`).
+An item may be named by its text as said (`said`: "mælk"; the one not yet done first), so a skill needn't look it up first. `ovos.lists.add` with a title that is already there answers that list. `list` may be an id or a title as said ("indkøb", "the shopping list") – the manager finds it, as `ovos.home.find` does for the home. When the house and you both have a list of that name, the house's (the shared one) is meant, and the answer says so (`owner`).
 
 ### 3.3 Changes
 
@@ -111,7 +113,7 @@ Without `calendar`, an event goes to the default calendar (set on the panel; els
 
 ### 3.4 Administration (control panel)
 
-`ovos.calendar.sources.get`, `ovos.calendar.source.add` / `.update` / `.remove` (admin): the sources, their settings, the default calendar. Never lent (peers' `admin` isn't offered by default). Secrets are kept by the manager and never answered.
+`ovos.calendar.sources.get` → `{"sources": [{"name", "display_name", "enabled", "status", "built_in", "config", "has_secrets"}], "default_calendar"}`; `ovos.calendar.source.update` `{"name", "enabled"?, "config"?, "secrets"?}` (the source is started again with them); `ovos.calendar.default.set` `{"calendar"}` (admin). A source with several calendars (ICS addresses) keeps them in its own config. Never lent (peers' `admin` isn't offered by default). Secrets are kept by the manager and never answered.
 
 ## 4. Sharing: one device, My Emkay, the house
 

@@ -1,8 +1,5 @@
 # <img src='icon.png' card_color='#5C6BC0' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-calendar
 
-> **Concept** – an idea being tried out: built, but not yet used day to day.
-> It may change a lot, or be dropped. Not in the Emkay store yet.
-
 A household's calendars, its shopping list and its schedules (school, work
 shifts, training) for OpenVoiceOS: one contract on the bus
 (`ovos.calendar.*`, `ovos.lists.*`), a manager, and sources as plugins. A house

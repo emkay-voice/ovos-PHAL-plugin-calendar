@@ -15,7 +15,7 @@ def test_every_language_has_every_string():
     used = set(re.findall(r'"(calendar\.[a-z0-9_.]+)"', page))
     assert used <= keys, used - keys
     langs = sorted(p.name for p in (PKG / "locale").iterdir())
-    assert len(langs) == 12
+    assert len(langs) == 14
     for lang in langs:
         assert set(json.loads((PKG / "locale" / lang / "controlpanel.json").read_text())) == keys, lang
 

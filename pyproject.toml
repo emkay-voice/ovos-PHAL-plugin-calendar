@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovos-PHAL-plugin-calendar"
-version = "0.1.0a4"
+version = "0.1.0"
 description = "OpenVoiceOS PHAL plugin: one calendar and one set of lists for OVOS - yours on every device of yours, the house's shared, from ovos-skill-alerts, calendar addresses, Home Assistant and more behind one bus contract"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest", "ovos-PHAL-plugin-peers>=0.0.1a14"]
+test = ["pytest", "ovos-PHAL-plugin-peers>=0.1.0"]
 
 [project.urls]
 Homepage = "https://github.com/emkay-voice/ovos-PHAL-plugin-calendar"

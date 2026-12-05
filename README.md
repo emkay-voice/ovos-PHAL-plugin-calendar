@@ -41,7 +41,7 @@ pip install ovos-PHAL-plugin-calendar
 A page *Kalender* in [ovos-control-panel](https://github.com/OpenVoiceOS/ovos-control-panel):
 your calendars (make one the default), new calendars and schedules, the
 schedules filled in entry by entry (week of the cycle, day, from, to, what),
-calendar addresses and the sources. In Emkay's twelve languages.
+calendar addresses and the sources. In Emkay's fourteen languages.
 
 ## On the bus
 

@@ -1,4 +1,4 @@
-# <img src='icon.png' card_color='#5C6BC0' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-calendar
+# <img src='https://raw.githubusercontent.com/emkay-voice/ovos-PHAL-plugin-calendar/main/icon.png' card_color='#5C6BC0' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-calendar
 
 A household's calendars, its shopping list and its schedules (school, work
 shifts, training) for OpenVoiceOS: one contract on the bus
@@ -10,7 +10,7 @@ can lend it to its devices with
 pip install ovos-PHAL-plugin-calendar
 ```
 
-**Alpha.** The contract is [SPEC.md](SPEC.md) (draft 0.1).
+**Alpha.** The contract is [SPEC.md](https://github.com/emkay-voice/ovos-PHAL-plugin-calendar/blob/main/SPEC.md) (draft 0.1).
 
 ## What it does
 

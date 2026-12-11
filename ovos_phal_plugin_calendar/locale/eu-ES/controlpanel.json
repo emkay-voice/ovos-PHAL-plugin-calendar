@@ -88,5 +88,18 @@
  "calendar.err.invalid": "Zerbait falta da edo zerbait gaizki dago.",
  "calendar.err.read_only": "Irakurri bakarrik egin daiteke, ez aldatu.",
  "calendar.err.source_unavailable": "Egutegi horretara ezin da orain iritsi.",
- "calendar.err.error": "Zerbait gaizki joan da."
+ "calendar.err.error": "Zerbait gaizki joan da.",
+ "calendar.ha.heading": "Home Assistant",
+ "calendar.ha.url": "Home Assistanten helbidea",
+ "calendar.ha.url.hint": "Utzi hutsik gailu hau dagoeneko konektatuta dagoen Home Assistant erabiltzeko. Bete ezazu beste baterako soilik.",
+ "calendar.ha.token": "Iraupen luzeko sarbide-tokena",
+ "calendar.ha.token.hint": "Home Assistanten: zure profila, Segurtasuna, behean. Utzi hutsik lehen emandakoa gordetzeko.",
+ "calendar.caldav.heading": "CalDAV: Nextcloud, iCloud, Fastmail …",
+ "calendar.caldav.url": "Helbidea",
+ "calendar.caldav.url.hint": "Nextcloud: https://<zure nextcloud>/remote.php/dav – iCloud: https://caldav.icloud.com – Fastmail: https://caldav.fastmail.com/dav/",
+ "calendar.caldav.username": "Erabiltzaile-izena",
+ "calendar.caldav.password": "Pasahitza",
+ "calendar.caldav.password.hint": "Hobe gailu honetarako sortutako aplikazio-pasahitz bat. Utzi hutsik lehen emandakoa gordetzeko.",
+ "calendar.connect.button": "Konektatu",
+ "calendar.err.http": "Helbideak https:// edo http:// hasiera izan behar du."
 }

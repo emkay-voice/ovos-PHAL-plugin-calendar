@@ -36,6 +36,13 @@ def _date(text: str) -> date:
         raise SourceError("invalid", "calendar.err.date")
 
 
+def _http_url(text, required: bool = False) -> str:
+    url = (text or "").strip()
+    if (url or required) and not url.lower().startswith(("http://", "https://")):
+        raise SourceError("invalid", "calendar.err.http")
+    return url
+
+
 class Panel:
     def __init__(self, plugin):
         self.plugin = plugin
@@ -196,6 +203,37 @@ class Panel:
         cid = d.get("id", "")
         self._set_ics([e for e in self._ics_calendars()
                        if hashlib.sha1(e.get("url", "").encode()).hexdigest()[:10] != cid])
+        return {"ok": True}
+
+    # ---- connecting a source: CalDAV, Home Assistant ------------------------------------
+    # The password or token is a secret: kept by the manager, never answered; an
+    # empty one keeps what was given before.
+    def caldav(self) -> dict:
+        conf = self.plugin._source_config("caldav")
+        return {"installed": "caldav" in self.plugin._installed(),
+                "url": conf.get("url", ""), "username": conf.get("username", "")}
+
+    def caldav_save(self, d: dict) -> dict:
+        url = _http_url(d.get("url"), required=True)
+        change = {"name": "caldav", "enabled": True,
+                  "config": {"url": url, "username": (d.get("username") or "").strip()}}
+        if d.get("password"):
+            change["secrets"] = {"password": d["password"]}
+        self.plugin.update_source(change)
+        return {"ok": True}
+
+    def homeassistant(self) -> dict:
+        return {"installed": "homeassistant" in self.plugin._installed(),
+                "url": self.plugin._source_config("homeassistant").get("url", "")}
+
+    def homeassistant_save(self, d: dict) -> dict:
+        url = _http_url(d.get("url"))
+        change = {"name": "homeassistant", "enabled": True, "config": {"url": url}}
+        if not url:
+            change["secrets"] = {}                    # the device's own connection again
+        elif d.get("token"):
+            change["secrets"] = {"token": d["token"]}
+        self.plugin.update_source(change)
         return {"ok": True}
 
     def source_enabled(self, name: str, on: bool) -> dict:

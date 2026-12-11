@@ -88,5 +88,18 @@
  "calendar.err.invalid": "Falta algo ou algo está mal.",
  "calendar.err.read_only": "Só se pode ler, non cambiar.",
  "calendar.err.source_unavailable": "Agora non se pode chegar a ese calendario.",
- "calendar.err.error": "Algo foi mal."
+ "calendar.err.error": "Algo foi mal.",
+ "calendar.ha.heading": "Home Assistant",
+ "calendar.ha.url": "Enderezo de Home Assistant",
+ "calendar.ha.url.hint": "Déixao baleiro para usar o Home Assistant ao que este dispositivo xa está conectado. Énchelo só para outro.",
+ "calendar.ha.token": "Token de acceso de longa duración",
+ "calendar.ha.token.hint": "En Home Assistant: o teu perfil, Seguranza, ao final. Déixao baleiro para conservar o que se deu antes.",
+ "calendar.caldav.heading": "CalDAV: Nextcloud, iCloud, Fastmail …",
+ "calendar.caldav.url": "Enderezo",
+ "calendar.caldav.url.hint": "Nextcloud: https://<o teu nextcloud>/remote.php/dav – iCloud: https://caldav.icloud.com – Fastmail: https://caldav.fastmail.com/dav/",
+ "calendar.caldav.username": "Nome de usuario",
+ "calendar.caldav.password": "Contrasinal",
+ "calendar.caldav.password.hint": "Mellor un contrasinal de aplicación feito para este dispositivo. Déixao baleiro para conservar o que se deu antes.",
+ "calendar.connect.button": "Conectar",
+ "calendar.err.http": "O enderezo debe comezar por https:// ou http://."
 }

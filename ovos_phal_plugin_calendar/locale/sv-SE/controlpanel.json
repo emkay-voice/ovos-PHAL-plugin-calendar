@@ -88,5 +88,18 @@
  "calendar.err.invalid": "Något saknas eller är fel.",
  "calendar.err.read_only": "Det kan bara läsas, inte ändras.",
  "calendar.err.source_unavailable": "Den kalendern kan inte nås just nu.",
- "calendar.err.error": "Något gick fel."
+ "calendar.err.error": "Något gick fel.",
+ "calendar.ha.heading": "Home Assistant",
+ "calendar.ha.url": "Home Assistants adress",
+ "calendar.ha.url.hint": "Lämna den tom för att använda den Home Assistant som enheten redan är ansluten till. Fyll bara i den för en annan.",
+ "calendar.ha.token": "Långlivad åtkomsttoken",
+ "calendar.ha.token.hint": "I Home Assistant: din profil, Säkerhet, längst ner. Lämna den tom för att behålla den som angavs tidigare.",
+ "calendar.caldav.heading": "CalDAV: Nextcloud, iCloud, Fastmail …",
+ "calendar.caldav.url": "Adress",
+ "calendar.caldav.url.hint": "Nextcloud: https://<din nextcloud>/remote.php/dav – iCloud: https://caldav.icloud.com – Fastmail: https://caldav.fastmail.com/dav/",
+ "calendar.caldav.username": "Användarnamn",
+ "calendar.caldav.password": "Lösenord",
+ "calendar.caldav.password.hint": "Helst ett app-lösenord som gjorts för den här enheten. Lämna det tomt för att behålla det som angavs tidigare.",
+ "calendar.connect.button": "Anslut",
+ "calendar.err.http": "Adressen måste börja med https:// eller http://."
 }

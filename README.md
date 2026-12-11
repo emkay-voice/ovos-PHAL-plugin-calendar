@@ -33,15 +33,26 @@ pip install ovos-PHAL-plugin-calendar
   `house` source asks the house that lends its calendar and lists alongside –
   one answer from yours and the family's; the shopping list is the house's,
   shared by everyone.
-- **More sources as plugins** (`opm.calendar`): a calendar address (ICS),
-  Home Assistant, CalDAV, Google and Microsoft – see SPEC.md 5.
+- **More sources as plugins** (`opm.calendar`), each its own package:
+
+  | Source | Brings | |
+  |---|---|---|
+  | [ovos-calendar-plugin-ics](https://github.com/emkay-voice/ovos-calendar-plugin-ics) | calendar addresses: the school's, the club's, the bins, the holidays | read only |
+  | [ovos-calendar-plugin-homeassistant](https://github.com/emkay-voice/ovos-calendar-plugin-homeassistant) | Home Assistant's calendars and to-do lists – and with them Google, CalDAV, Microsoft 365, Todoist, Bring! … – with the login the device already has | read and write, as far as each allows |
+  | [ovos-calendar-plugin-caldav](https://github.com/emkay-voice/ovos-calendar-plugin-caldav) | Nextcloud, iCloud, Fastmail … straight from the server | read and write |
+  | [ovos-calendar-plugin-sync](https://github.com/emkay-voice/ovos-calendar-plugin-sync) | `my` on all your devices | – |
+
+  Google and Microsoft directly come later (SPEC.md 5.3).
 
 ## On the control panel
 
 A page *Kalender* in [ovos-control-panel](https://github.com/OpenVoiceOS/ovos-control-panel):
 your calendars (make one the default), new calendars and schedules, the
 schedules filled in entry by entry (week of the cycle, day, from, to, what),
-calendar addresses and the sources. In Emkay's fourteen languages.
+calendar addresses, connecting a CalDAV server or another Home Assistant
+(shown when their plugin is installed; the password or token is kept by the
+manager, readable only by OVOS, and never shown again) and the sources. In
+Emkay's fourteen languages.
 
 ## On the bus
 

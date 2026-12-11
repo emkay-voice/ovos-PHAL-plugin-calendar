@@ -143,6 +143,34 @@
    "save": {"send": "ovos.calendar.panel.address.add", "label": "calendar.address.button"}
   },
   {
+   "type": "form",
+   "heading": "calendar.caldav.heading",
+   "query": "ovos.calendar.panel.caldav",
+   "show": "installed",
+   "fields": [
+    {"name": "url", "label": "calendar.caldav.url", "type": "url", "required": true, "max_length": 500,
+     "hint": "calendar.caldav.url.hint"},
+    {"name": "username", "label": "calendar.caldav.username", "type": "text", "max_length": 200},
+    {"name": "password", "label": "calendar.caldav.password", "type": "password", "max_length": 500,
+     "hint": "calendar.caldav.password.hint"}
+   ],
+   "save": {"send": "ovos.calendar.panel.caldav.save", "label": "calendar.connect.button"}
+  },
+  {
+   "type": "form",
+   "heading": "calendar.ha.heading",
+   "query": "ovos.calendar.panel.homeassistant",
+   "show": "installed",
+   "advanced": true,
+   "fields": [
+    {"name": "url", "label": "calendar.ha.url", "type": "url", "max_length": 500,
+     "hint": "calendar.ha.url.hint"},
+    {"name": "token", "label": "calendar.ha.token", "type": "password", "max_length": 2000,
+     "hint": "calendar.ha.token.hint"}
+   ],
+   "save": {"send": "ovos.calendar.panel.homeassistant.save", "label": "calendar.connect.button"}
+  },
+  {
    "type": "list",
    "heading": "calendar.sources.heading",
    "query": "ovos.calendar.panel.sources",

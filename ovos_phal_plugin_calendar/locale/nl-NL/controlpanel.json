@@ -88,5 +88,18 @@
  "calendar.err.invalid": "Er ontbreekt iets of er klopt iets niet.",
  "calendar.err.read_only": "Dat kan alleen gelezen worden, niet veranderd.",
  "calendar.err.source_unavailable": "Die agenda is nu niet bereikbaar.",
- "calendar.err.error": "Er ging iets mis."
+ "calendar.err.error": "Er ging iets mis.",
+ "calendar.ha.heading": "Home Assistant",
+ "calendar.ha.url": "Adres van Home Assistant",
+ "calendar.ha.url.hint": "Laat leeg om de Home Assistant te gebruiken waarmee dit apparaat al verbonden is. Vul het alleen in voor een andere.",
+ "calendar.ha.token": "Langlevend toegangstoken",
+ "calendar.ha.token.hint": "In Home Assistant: je profiel, Beveiliging, helemaal onderaan. Laat leeg om het eerder gegeven token te houden.",
+ "calendar.caldav.heading": "CalDAV: Nextcloud, iCloud, Fastmail …",
+ "calendar.caldav.url": "Adres",
+ "calendar.caldav.url.hint": "Nextcloud: https://<jouw nextcloud>/remote.php/dav – iCloud: https://caldav.icloud.com – Fastmail: https://caldav.fastmail.com/dav/",
+ "calendar.caldav.username": "Gebruikersnaam",
+ "calendar.caldav.password": "Wachtwoord",
+ "calendar.caldav.password.hint": "Liefst een app-wachtwoord voor dit apparaat. Laat leeg om het eerder gegeven wachtwoord te houden.",
+ "calendar.connect.button": "Verbinden",
+ "calendar.err.http": "Het adres moet beginnen met https:// of http://."
 }

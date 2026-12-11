@@ -132,6 +132,8 @@ class CalendarPlugin(PHALPlugin):
             "entries": lambda d: self.panel.entries(),
             "addresses": lambda d: self.panel.addresses(),
             "ics": lambda d: self.panel.ics(),
+            "caldav": lambda d: self.panel.caldav(),
+            "homeassistant": lambda d: self.panel.homeassistant(),
             "sources": lambda d: self.panel.sources(),
             "blank": lambda d: {},
             "calendar.add": self.panel.calendar_add,
@@ -142,6 +144,8 @@ class CalendarPlugin(PHALPlugin):
             "entry.remove": self.panel.entry_remove,
             "address.add": self.panel.address_add,
             "address.remove": self.panel.address_remove,
+            "caldav.save": self.panel.caldav_save,
+            "homeassistant.save": self.panel.homeassistant_save,
             "source.enable": lambda d: self.panel.source_enabled(d.get("name", ""), True),
             "source.disable": lambda d: self.panel.source_enabled(d.get("name", ""), False),
         }

@@ -70,3 +70,42 @@ def test_addresses_and_sources(plugin, bus):
     bus.ask("ovos.calendar.panel.source.disable", {"name": "alerts"})
     srcs = {s["name"]: s for s in bus.ask("ovos.calendar.panel.sources")["items"]}
     assert srcs["alerts"]["can_enable"] and srcs["alerts"]["status"] == "off"
+
+
+def test_connecting_caldav_and_home_assistant(plugin, bus, tmp_path, monkeypatch):
+    """The Connect forms: the address in the settings, the password or token kept as a secret."""
+    import ovos_phal_plugin_calendar as cal
+    from ovos_phal_plugin_calendar.source import CalendarSource
+    started = {}
+
+    class Recording(CalendarSource):
+        def __init__(self, config=None, secrets=None, state_dir=None, bus=None):
+            super().__init__(config, secrets, state_dir, bus)
+            started[self.name] = (dict(self.config), dict(self.secrets))
+
+    class CalDav(Recording):
+        name = "caldav"
+
+    class HomeAssistant(Recording):
+        name = "homeassistant"
+
+    monkeypatch.setattr(cal, "find_sources", lambda: {"caldav": CalDav, "homeassistant": HomeAssistant})
+    plugin()
+    assert bus.ask("ovos.calendar.panel.caldav") == {"installed": True, "url": "", "username": ""}
+    assert bus.ask("ovos.calendar.panel.caldav.save", {"url": "nextcloud.local"}) == {"error": "calendar.err.http"}
+    assert bus.ask("ovos.calendar.panel.caldav.save", {"url": "https://cloud.example/remote.php/dav",
+                                                       "username": "andreas", "password": "hemmelig"})["ok"]
+    assert started["caldav"] == ({"url": "https://cloud.example/remote.php/dav", "username": "andreas",
+                                  "enabled": True}, {"password": "hemmelig"})
+    # the password is never answered, and an empty one keeps it
+    assert "hemmelig" not in json.dumps(bus.ask("ovos.calendar.panel.caldav"))
+    bus.ask("ovos.calendar.panel.caldav.save", {"url": "https://cloud.example/remote.php/dav", "username": "emil"})
+    assert started["caldav"][1] == {"password": "hemmelig"} and started["caldav"][0]["username"] == "emil"
+    assert json.loads((tmp_path / "secrets.json").read_text())["caldav"] == {"password": "hemmelig"}
+
+    # Home Assistant: empty is the device's own connection
+    assert bus.ask("ovos.calendar.panel.homeassistant") == {"installed": True, "url": ""}
+    bus.ask("ovos.calendar.panel.homeassistant.save", {"url": "http://ha.local:8123", "token": "abc"})
+    assert started["homeassistant"] == ({"url": "http://ha.local:8123", "enabled": True}, {"token": "abc"})
+    bus.ask("ovos.calendar.panel.homeassistant.save", {"url": ""})
+    assert started["homeassistant"] == ({"url": "", "enabled": True}, {})

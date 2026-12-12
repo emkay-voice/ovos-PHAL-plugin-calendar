@@ -1,6 +1,6 @@
 # The calendar and lists contract – draft 0.1
 
-> **Status: draft.** The manager with the built-in `my`, `alerts` and `house` sources is in 0.1.4, and the sources ics, sync, homeassistant and caldav (5.3); names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/dev/docs/LENDING.md), part 5).
+> **Status: draft.** The manager with the built-in `my`, `alerts` and `house` sources is in 0.1.4, and the sources ics, sync, homeassistant and caldav (5.3); names, messages and fields can change until 0.1 is released. Part of what the house lends ([peers' docs/LENDING.md](https://github.com/emkay-voice/ovos-PHAL-plugin-peers/blob/main/docs/LENDING.md), part 5).
 
 A household's calendars, its shopping list and its schedules – the children's school week, work shifts, training – on one device, following a person between their devices, or shared by the house – through one contract on the bus, whatever keeps them: this device, your own devices (ovos-PHAL-plugin-sync), Home Assistant, Nextcloud, Google, Microsoft.
 

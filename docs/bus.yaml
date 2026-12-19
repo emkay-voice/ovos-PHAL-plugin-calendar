@@ -5,12 +5,60 @@ emits:
   ovos.alerts.get_alerts:
     when: asks ovos-skill-alerts for its alarms and timers, to show them with the calendar
     data: '{alert_type, disposition}'
+  ovos.calendar.calendars.get:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{}'
+    group: read
   ovos.calendar.changed:
     when: calendars or their events changed
     data: '{ids}'
+  ovos.calendar.event.add:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"calendar"?, "title", "start", "end"?, "all_day"?, "where"?, "person"?, "repeat"?, "notes"?}'
+    group: control
+  ovos.calendar.event.remove:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"id"}'
+    group: control
+  ovos.calendar.event.update:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"id", …fields}'
+    group: control
+  ovos.calendar.events.get:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"start", "end", "calendars"?, "person"?, "owner"?}'
+    group: read
+  ovos.lists.add:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"title"} / {"list"}'
+    group: control
   ovos.lists.changed:
     when: lists or their items changed
     data: '{ids}'
+  ovos.lists.get:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{}'
+    group: read
+  ovos.lists.item.add:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"list", "text"}'
+    group: control
+  ovos.lists.item.remove:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"list", "id" or "said"}'
+    group: control
+  ovos.lists.item.update:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"list", "id" or "said", "done"?, "text"?}'
+    group: control
+  ovos.lists.items.get:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"list"}'
+    group: read
+  ovos.lists.remove:
+    when: 'on a device that borrows the house''s calendar: passes the request on to the house'
+    data: '{"title"} / {"list"}'
+    group: control
 listens:
   ovos.alerts.cancel.response:
     does: the answer to ovos.alerts.cancel, which it asked
@@ -35,6 +83,8 @@ listens:
     data: '{}'
     reply: '{"calendars": [calendar…], "default"}'
     group: read
+  ovos.calendar.calendars.get.response:
+    does: the answer to ovos.calendar.calendars.get, which it asked
   ovos.calendar.changed:
     does: on a device that borrows the house's calendar – forgets what it kept, the house's changed
   ovos.calendar.default.set:
@@ -44,21 +94,29 @@ listens:
     data: '{"calendar"?, "title", "start", "end"?, "all_day"?, "where"?, "person"?, "repeat"?, "notes"?}'
     reply: '{"ok": true, "event"}'
     group: control
+  ovos.calendar.event.add.response:
+    does: the answer to ovos.calendar.event.add, which it asked
   ovos.calendar.event.remove:
     does: removes an event
     data: '{"id"}'
     reply: '{"ok": true}'
     group: control
+  ovos.calendar.event.remove.response:
+    does: the answer to ovos.calendar.event.remove, which it asked
   ovos.calendar.event.update:
     does: changes an event
     data: '{"id", …fields}'
     reply: '{"ok": true, "event"}'
     group: control
+  ovos.calendar.event.update.response:
+    does: the answer to ovos.calendar.event.update, which it asked
   ovos.calendar.events.get:
     does: answers with the events between two times – for some calendars or a person
     data: '{"start", "end", "calendars"?, "person"?, "owner"?}'
     reply: '{"events": [event…]}'
     group: read
+  ovos.calendar.events.get.response:
+    does: the answer to ovos.calendar.events.get, which it asked
   ovos.calendar.panel.address.add:
     does: 'control panel: adds an ICS address'
   ovos.calendar.panel.address.remove:
@@ -112,6 +170,8 @@ listens:
     data: '{"title"} / {"list"}'
     reply: '{"ok": true, "list"?}'
     group: control
+  ovos.lists.add.response:
+    does: the answer to ovos.lists.add, which it asked
   ovos.lists.changed:
     does: on a device that borrows the house's lists – forgets what it kept, the house's changed
   ovos.lists.get:
@@ -119,28 +179,40 @@ listens:
     data: '{}'
     reply: '{"lists": [list…]}'
     group: read
+  ovos.lists.get.response:
+    does: the answer to ovos.lists.get, which it asked
   ovos.lists.item.add:
     does: adds an item to a list
     data: '{"list", "text"}'
     reply: '{"ok": true, "list", "item"}'
     group: control
+  ovos.lists.item.add.response:
+    does: the answer to ovos.lists.item.add, which it asked
   ovos.lists.item.remove:
     does: removes an item from a list
     data: '{"list", "id" or "said"}'
     reply: '{"ok": true, "list", "item"}'
     group: control
+  ovos.lists.item.remove.response:
+    does: the answer to ovos.lists.item.remove, which it asked
   ovos.lists.item.update:
     does: ticks an item off, or changes it – by id or as it was said
     data: '{"list", "id" or "said", "done"?, "text"?}'
     reply: '{"ok": true, "list", "item"}'
     group: control
+  ovos.lists.item.update.response:
+    does: the answer to ovos.lists.item.update, which it asked
   ovos.lists.items.get:
     does: answers with a list's items
     data: '{"list"}'
     reply: '{"list", "items": [item…]}'
     group: read
+  ovos.lists.items.get.response:
+    does: the answer to ovos.lists.items.get, which it asked
   ovos.lists.remove:
     does: removes a list
     data: '{"title"} / {"list"}'
     reply: '{"ok": true, "list"?}'
     group: control
+  ovos.lists.remove.response:
+    does: the answer to ovos.lists.remove, which it asked

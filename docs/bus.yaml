@@ -1,0 +1,146 @@
+# The bus messages this repo sends and hears – read by the Emkay technical manual
+# (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
+
+emits:
+  ovos.alerts.get_alerts:
+    when: 'ident -> alert data, from the skill (a few seconds'' cache: one question, one ask)'
+    data: '{alert_type, disposition}'
+  ovos.calendar.changed:
+    when: calendars or their events changed
+    data: '{ids}'
+  ovos.lists.changed:
+    when: lists or their items changed
+    data: '{ids}'
+listens:
+  ovos.alerts.cancel.response:
+    does: the answer to ovos.alerts.cancel, which it asked
+  ovos.alerts.create.response:
+    does: the answer to ovos.alerts.create, which it asked
+  ovos.alerts.get_alerts.response:
+    does: the answer to ovos.alerts.get_alerts, which it asked
+  ovos.calendar.calendar.add:
+    does: adds a calendar (a person's, a schedule …)
+    data: '{"title", "kind"?, "person"?, "cycle_weeks"?, "starts"?, "ends"?, "source"?}'
+    reply: '{"ok": true, "calendar"}'
+    group: control
+  ovos.calendar.calendar.remove:
+    does: removes a calendar
+  ovos.calendar.calendar.update:
+    does: changes a calendar
+    data: '{"id", …fields} / {"id"}'
+    reply: '{"ok": true, "calendar"?}'
+    group: control
+  ovos.calendar.calendars.get:
+    does: answers with the calendars, and which one new events go in
+    data: '{}'
+    reply: '{"calendars": [calendar…], "default"}'
+    group: read
+  ovos.calendar.changed:
+    does: on a device that borrows the house's calendar – forgets what it kept, the house's changed
+  ovos.calendar.default.set:
+    does: sets the calendar new events go in
+  ovos.calendar.event.add:
+    does: adds an event
+    data: '{"calendar"?, "title", "start", "end"?, "all_day"?, "where"?, "person"?, "repeat"?, "notes"?}'
+    reply: '{"ok": true, "event"}'
+    group: control
+  ovos.calendar.event.remove:
+    does: removes an event
+    data: '{"id"}'
+    reply: '{"ok": true}'
+    group: control
+  ovos.calendar.event.update:
+    does: changes an event
+    data: '{"id", …fields}'
+    reply: '{"ok": true, "event"}'
+    group: control
+  ovos.calendar.events.get:
+    does: answers with the events between two times – for some calendars or a person
+    data: '{"start", "end", "calendars"?, "person"?, "owner"?}'
+    reply: '{"events": [event…]}'
+    group: read
+  ovos.calendar.panel.address.add:
+    does: 'control panel: adds an ICS address'
+  ovos.calendar.panel.address.remove:
+    does: 'control panel: removes an ICS address'
+  ovos.calendar.panel.addresses:
+    does: 'control panel: the ICS addresses read'
+  ovos.calendar.panel.blank:
+    does: 'control panel: an empty answer, for a form that starts blank'
+  ovos.calendar.panel.caldav:
+    does: 'control panel: the CalDAV form'
+  ovos.calendar.panel.caldav.save:
+    does: 'control panel: saves the CalDAV connection'
+  ovos.calendar.panel.calendar.add:
+    does: 'control panel: adds a calendar'
+  ovos.calendar.panel.calendar.default:
+    does: 'control panel: the calendar new events go in'
+  ovos.calendar.panel.calendar.remove:
+    does: 'control panel: removes a calendar'
+  ovos.calendar.panel.calendar.rename:
+    does: 'control panel: renames a calendar'
+  ovos.calendar.panel.calendars:
+    does: 'control panel: the calendars'
+  ovos.calendar.panel.entries:
+    does: 'control panel: a calendar''s events'
+  ovos.calendar.panel.entry.add:
+    does: 'control panel: adds an event'
+  ovos.calendar.panel.entry.remove:
+    does: 'control panel: removes an event'
+  ovos.calendar.panel.homeassistant:
+    does: 'control panel: the Home Assistant form'
+  ovos.calendar.panel.homeassistant.save:
+    does: 'control panel: saves the Home Assistant connection'
+  ovos.calendar.panel.ics:
+    does: 'control panel: the ICS addresses'' form'
+  ovos.calendar.panel.options.schedules:
+    does: 'control panel: the schedules as choices for a form'
+  ovos.calendar.panel.source.disable:
+    does: 'control panel: turns a source off'
+  ovos.calendar.panel.source.enable:
+    does: 'control panel: turns a source on'
+  ovos.calendar.panel.sources:
+    does: 'control panel: the calendar sources'
+  ovos.calendar.panel.status:
+    does: 'control panel: the calendars, lists and sources in short'
+  ovos.calendar.source.update:
+    does: changes a calendar source's settings (ICS, CalDAV, Home Assistant, sync)
+  ovos.calendar.sources.get:
+    does: answers with the sources and their state
+  ovos.lists.add:
+    does: adds a list
+    data: '{"title"} / {"list"}'
+    reply: '{"ok": true, "list"?}'
+    group: control
+  ovos.lists.changed:
+    does: on a device that borrows the house's lists – forgets what it kept, the house's changed
+  ovos.lists.get:
+    does: answers with the lists (shopping, to do …)
+    data: '{}'
+    reply: '{"lists": [list…]}'
+    group: read
+  ovos.lists.item.add:
+    does: adds an item to a list
+    data: '{"list", "text"}'
+    reply: '{"ok": true, "list", "item"}'
+    group: control
+  ovos.lists.item.remove:
+    does: removes an item from a list
+    data: '{"list", "id" or "said"}'
+    reply: '{"ok": true, "list", "item"}'
+    group: control
+  ovos.lists.item.update:
+    does: ticks an item off, or changes it – by id or as it was said
+    data: '{"list", "id" or "said", "done"?, "text"?}'
+    reply: '{"ok": true, "list", "item"}'
+    group: control
+  ovos.lists.items.get:
+    does: answers with a list's items
+    data: '{"list"}'
+    reply: '{"list", "items": [item…]}'
+    group: read
+  ovos.lists.remove:
+    does: removes a list
+    data: '{"title"} / {"list"}'
+    reply: '{"ok": true, "list"?}'
+    group: control

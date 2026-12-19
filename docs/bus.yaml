@@ -3,7 +3,7 @@
 
 emits:
   ovos.alerts.get_alerts:
-    when: 'ident -> alert data, from the skill (a few seconds'' cache: one question, one ask)'
+    when: asks ovos-skill-alerts for its alarms and timers, to show them with the calendar
     data: '{alert_type, disposition}'
   ovos.calendar.changed:
     when: calendars or their events changed

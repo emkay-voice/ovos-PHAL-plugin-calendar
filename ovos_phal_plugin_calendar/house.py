@@ -16,7 +16,7 @@ import time
 
 from .source import CalendarSource, SourceError
 
-TIMEOUT = 5
+TIMEOUT = 6                     # the house may be waiting for a service of its own
 AWAY_SECONDS = 60
 CACHE_SECONDS = 3
 
@@ -32,6 +32,8 @@ class HouseSource(CalendarSource):
         super().__init__(config, secrets, state_dir, bus)
         self.timeout = float(self.config.get("timeout", TIMEOUT))
         self._away_until = 0.0
+        self._away_code = "not_connected"
+        self._met = False                 # a house has answered: only then can it be away
         self._cache: dict = {}
         if bus is not None:
             # the house's changes, as peers puts them on this bus (context.peers.from)
@@ -41,7 +43,7 @@ class HouseSource(CalendarSource):
     # ---- asking the house ------------------------------------------------------------
     def _ask(self, msg_type: str, data: dict, cache: bool = False) -> dict:
         if self.bus is None or time.time() < self._away_until:
-            raise SourceError("source_unavailable", "the house")
+            raise SourceError(self._away_code, "the house")
         key = (msg_type, repr(sorted(data.items())))
         if cache and key in self._cache and time.time() - self._cache[key][0] < CACHE_SECONDS:
             return self._cache[key][1]
@@ -50,18 +52,25 @@ class HouseSource(CalendarSource):
         reply = self.bus.wait_for_response(Message(msg_type, data, {"peers_borrow": True}),
                                            msg_type + ".response.borrowed", self.timeout)
         if reply is None:
+            # silence: the house is away - or peers is installed but nobody runs it here
+            self._away_code = "source_unavailable" if self._met else "not_connected"
             self._away_until = time.time() + AWAY_SECONDS
-            raise SourceError("source_unavailable", "the house didn't answer")
+            raise SourceError(self._away_code, "the house didn't answer")
         got = reply.data or {}
         if got.get("ok") is False:
             code = (got.get("error") or {}).get("code", "")
             if code in ("not_borrowed", "peer_unavailable", "peer_timeout"):
+                # nobody lends: there is no house here - else there is one, but it is away
+                self._away_code = "not_connected" if code == "not_borrowed" else "source_unavailable"
                 self._away_until = time.time() + AWAY_SECONDS
-                raise SourceError("source_unavailable", code)
+                raise SourceError(self._away_code, code)
+            self._met = True
             if code == "not_allowed":
                 raise SourceError("read_only", "the house doesn't allow it")
             raise SourceError(code if code in ("not_found", "invalid", "read_only") else "source_unavailable",
-                              (got.get("error") or {}).get("message", ""))
+                              (got.get("error") or {}).get("message", ""),
+                              **{k: v for k, v in (got.get("error") or {}).items() if k == "away"})
+        self._met = True
         if cache:
             self._cache[key] = (time.time(), got)
         else:
@@ -111,17 +120,30 @@ class HouseSource(CalendarSource):
     # ---- lists -------------------------------------------------------------------------
     def lists(self) -> list:
         got = self._ask("ovos.lists.get", {}, cache=True)
-        return [{"id": li["id"], "title": li.get("title", ""), "writable": li.get("writable", True)}
+        return [{"id": li["id"], "title": li.get("title", ""), "writable": li.get("writable", True),
+                 "where": li.get("where") or self.display_name, "where_kind": li.get("where_kind") or "house"}
                 for li in got.get("lists", [])]
+
+    def list_places(self) -> list:
+        """The house's own places; a house from before it told them keeps lists itself."""
+        got = self._ask("ovos.lists.get", {}, cache=True)
+        return got.get("places") or [{"id": "my", "title": self.display_name, "kind": "house"}]
+
+    def away(self) -> list:
+        try:
+            return list(self._ask("ovos.lists.get", {}, cache=True).get("away") or [])
+        except SourceError:
+            return []
 
     def items(self, list_id: str) -> list:
         got = self._ask("ovos.lists.items.get", {"list": list_id}, cache=True)
         return [{"id": i["id"], "text": i.get("text", ""), "done": bool(i.get("done"))}
                 for i in got.get("items", [])]
 
-    def add_list(self, title: str) -> dict:
-        li = self._ask("ovos.lists.add", {"title": title})["list"]
-        return {"id": li["id"], "title": li.get("title", title), "writable": True}
+    def add_list(self, title: str, place: str = "") -> dict:
+        li = self._ask("ovos.lists.add", {"title": title, **({"source": place} if place else {})})["list"]
+        return {"id": li["id"], "title": li.get("title", title), "writable": True,
+                "where": li.get("where") or self.display_name, "where_kind": li.get("where_kind") or "house"}
 
     def remove_list(self, list_id: str) -> None:
         self._ask("ovos.lists.remove", {"list": list_id})

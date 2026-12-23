@@ -101,5 +101,12 @@
  "calendar.caldav.password": "Mot de passe",
  "calendar.caldav.password.hint": "De préférence un mot de passe d'application créé pour cet appareil. Laissez vide pour garder celui donné avant.",
  "calendar.connect.button": "Connecter",
- "calendar.err.http": "L'adresse doit commencer par https:// ou http://."
+ "calendar.err.http": "L'adresse doit commencer par https:// ou http://.",
+ "calendar.shopping.heading": "La liste de courses",
+ "calendar.shopping.list": "Quelle liste",
+ "calendar.shopping.auto": "Me demander s'il y en a plusieurs",
+ "calendar.shopping.hint": "Si tu ne nommes pas de liste, c'est sur celle-ci que ça va – où qu'elle soit.",
+ "calendar.shopping.button": "Enregistrer",
+ "calendar.ha.calendars": "Ses calendriers aussi",
+ "calendar.ha.calendars.hint": "À désactiver si les mêmes calendriers arrivent déjà autrement, par exemple par CalDAV. Les listes restent."
 }

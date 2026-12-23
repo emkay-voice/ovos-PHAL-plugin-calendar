@@ -75,6 +75,13 @@
    ],
    "save": {"send": "ovos.calendar.panel.calendar.add", "label": "calendar.new.button"}
   },
+  {"type": "form", "heading": "calendar.shopping.heading", "query": "ovos.calendar.panel.shopping", "show": "some",
+   "fields": [
+     {"name": "list", "label": "calendar.shopping.list", "type": "select", "default": "auto",
+      "hint": "calendar.shopping.hint",
+      "options": [{"value": "auto", "label": "calendar.shopping.auto"}],
+      "options_from": {"query": "ovos.calendar.panel.options.lists", "items": "items", "value": "value", "label": "label"}}],
+   "save": {"send": "ovos.calendar.panel.shopping.save", "label": "calendar.shopping.button"}},
   {
    "type": "list",
    "heading": "calendar.entries.heading",
@@ -166,7 +173,9 @@
     {"name": "url", "label": "calendar.ha.url", "type": "url", "max_length": 500,
      "hint": "calendar.ha.url.hint"},
     {"name": "token", "label": "calendar.ha.token", "type": "password", "max_length": 2000,
-     "hint": "calendar.ha.token.hint"}
+     "hint": "calendar.ha.token.hint"},
+    {"name": "calendars", "label": "calendar.ha.calendars", "type": "checkbox", "default": true,
+     "hint": "calendar.ha.calendars.hint"}
    ],
    "save": {"send": "ovos.calendar.panel.homeassistant.save", "label": "calendar.connect.button"}
   },

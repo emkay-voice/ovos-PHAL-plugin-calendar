@@ -5,6 +5,7 @@ Ids on the contract are ``<source>:<the source's own id>``.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -17,9 +18,36 @@ def _norm(text) -> str:
     return " ".join(str(text or "").casefold().split())
 
 
+def _words(text) -> list:
+    return [w for w in re.split(r"[^\w]+", _norm(text)) if w]
+
+
+def _alike(a: str, b: str) -> bool:
+    """The same word, give or take an ending: liste/listen, sofie/sofies."""
+    short, long = sorted((a, b), key=len)
+    return a == b or (len(short) >= 4 and long.startswith(short) and len(long) - len(short) <= 2)
+
+
+def _titled(lists: list, name: str, every: bool = False) -> list:
+    """The lists a name as said may mean: the same title, else a part of it, else its words."""
+    said = _norm(name)
+    if not said:
+        return []
+    same = [li for li in lists if _norm(li["title"]) == said]
+    part = [li for li in lists if li["title"] and (said in _norm(li["title"]) or _norm(li["title"]) in said)]
+    if every:                       # "shopping" and "shopping list" are both the shopping list
+        return part
+    if same or part:
+        return same or part
+    words = _words(name)
+    return [li for li in lists if words and all(any(_alike(w, t) for t in _words(li["title"])) for w in words)]
+
+
 class Manager:
     def __init__(self, sources: dict[str, CalendarSource], default_calendar: str = "",
-                 lang: str = "en"):
+                 lang: str = "en", default_list: str = "", is_house: bool = False):
+        self.default_list = default_list
+        self.is_house = is_house              # what is kept here is the house's, not one person's
         self.sources = sources
         self.default_calendar = default_calendar
         self.lang = lang
@@ -174,55 +202,125 @@ class Manager:
                     person=ev.get("person") or cal.get("person"))
 
     # ---- lists -------------------------------------------------------------------
+    def _where(self, source: CalendarSource, li: dict) -> dict:
+        """Where a list or a place is, for people: its service's name, this device or the house."""
+        kind = li.get("where_kind") or li.get("kind")
+        if not kind:
+            kind = "here" if source.name in ("my", "alerts") else "service"
+        if kind == "here" and self.is_house:
+            kind = "house"
+        return {"where": li.get("where") or source.display_name or source.name,
+                "where_kind": kind}
+
+    def _full_list(self, source: CalendarSource, li: dict) -> dict:
+        return dict(li, id=f"{source.name}:{li['id']}", source=source.name, owner=self.owner(source),
+                    **self._where(source, li))
+
+    def _ask_lists(self) -> tuple[list, list, dict]:
+        """(every list, what couldn't be reached by name, the sources away)"""
+        out, names, away = [], [], {}
+        for name, src in list(self.sources.items()):
+            if not getattr(src, "lists_too", False):
+                continue
+            try:
+                out += [self._full_list(src, li) for li in src.lists()]
+                names += src.away()
+            except SourceError as e:
+                if e.code == "source_unavailable":
+                    away[name] = src.display_name or name
+        return out, list(dict.fromkeys(names + list(away.values()))), away
+
     def lists(self) -> list:
+        return self._ask_lists()[0]
+
+    def lists_away(self) -> list:
+        """Names of the services (or the house) whose lists can't be reached now."""
+        return self._ask_lists()[1]
+
+    def list_places(self) -> list:
+        """Where a new list can be made: ``{"id", "title", "kind"}``; the id is ``ovos.lists.add``'s source."""
         out = []
-        for name, src, found in self._each("lists"):
-            for li in found:
-                out.append(dict(li, id=f"{name}:{li['id']}", source=name, owner=self.owner(src)))
+        for name, src, places in self._each("list_places"):
+            for p in places:
+                where = self._where(src, {"kind": p.get("kind"), "where": p.get("title")})
+                out.append({"id": f"{name}:{p['id']}" if p.get("id") else name,
+                            "title": where["where"], "kind": where["where_kind"]})
         return out
 
-    def find_list(self, ref: str) -> dict:
-        """A list by id, or by its title as said; the house's (the shared one) first."""
-        found = self.lists()
+    def find_list(self, ref: str, ask: bool = False, default: bool = False, names=()) -> dict:
+        """A list by id, or by its title as said.
+
+        With ``default`` the chosen shopping list comes before its name, and ``names``
+        are other names it may have. With ``ask`` more than one that fits is an
+        ``ambiguous`` error with them all, for a skill to ask about; without, the
+        house's (the shared one) comes first.
+        """
+        found, away, sources_away = self._ask_lists()
+        if default and self.default_list:
+            for li in found:
+                if li["id"] == self.default_list:
+                    return li
+            name = self.default_list.partition(":")[0]
+            if name in sources_away or (name == "house" and away):
+                raise SourceError("source_unavailable", self.default_list, away=away)
         for li in found:
             if li["id"] == ref:
                 return li
-        said = _norm(ref)
-        same = [li for li in found if _norm(li["title"]) == said]
+        same = []
+        for name in (ref, *names):
+            same = _titled(found, name, every=default)
+            if same:
+                break
         if not same:
-            same = [li for li in found if said and li["title"] and
-                    (said in _norm(li["title"]) or _norm(li["title"]) in said)]
-        if not same:
-            raise SourceError("not_found", ref)
+            raise SourceError("not_found", ref, away=away)
+        if ask:
+            # one you can write on goes before one kept for reading only (ovos-skill-alerts')
+            same = [li for li in same if li.get("writable")] or same
+            if len(same) > 1:
+                raise SourceError("ambiguous", ref, lists=same)
         same.sort(key=lambda li: (li["owner"] != "house", not li.get("writable")))
         return same[0]
 
-    def items(self, ref: str) -> tuple[dict, list]:
-        li = self.find_list(ref)
-        src, local = self.split(li["id"])
-        return li, src.items(local)
-
-    def add_list(self, title: str, source: str = "my") -> dict:
-        if not (title or "").strip():
-            raise SourceError("invalid", "a list needs a title")
+    @staticmethod
+    def _call(src: CalendarSource, method: str, *args, **kwargs):
+        """A source's answer; when it can't be reached the error says which one."""
         try:
-            existing = self.find_list(title)
-            if _norm(existing["title"]) == _norm(title):
-                return existing
-        except SourceError:
-            pass
-        src = self.sources.get(source or "my")
+            return getattr(src, method)(*args, **kwargs)
+        except SourceError as e:
+            if e.code == "source_unavailable" and not e.data.get("away"):
+                e.data["away"] = [src.display_name or src.name]
+            raise
+
+    def items(self, ref: str, **how) -> tuple[dict, list]:
+        li = self.find_list(ref, **how)
+        src, local = self.split(li["id"])
+        return li, self._call(src, "items", local)
+
+    def add_list(self, title: str, source: str = "") -> dict:
+        """A new list - or the one of that title that is there. ``source`` is a place's id
+        (``list_places``): then only a list there counts, else one anywhere does."""
+        title = (title or "").strip()
+        if not title:
+            raise SourceError("invalid", "a list needs a title")
+        name, _, place = (source or "my").partition(":")
+        src = self.sources.get(name)
         if src is None:
             raise SourceError("not_found", source)
-        made = src.add_list(title)
-        return dict(made, id=f"{src.name}:{made['id']}", source=src.name, owner=self.owner(src))
+        here = {p["id"]: p for p in self.list_places()}.get(source) if source else None
+        for li in self.lists():
+            if _norm(li["title"]) == _norm(title) and (
+                    not source or here and li["source"] == name and li.get("writable")
+                    and (li["where"], li["where_kind"]) == (here["title"], here["kind"])):
+                return li
+        made = self._call(src, "add_list", title, *([place] if place else []))
+        return self._full_list(src, made)
 
     def remove_list(self, ref: str) -> dict:
         li = self.find_list(ref)
         if not li.get("writable"):
             raise SourceError("read_only", li["id"])
         src, local = self.split(li["id"])
-        src.remove_list(local)
+        self._call(src, "remove_list", local)
         return li
 
     def _writable_list(self, ref: str):
@@ -234,12 +332,12 @@ class Manager:
 
     def add_item(self, ref: str, text: str) -> tuple[dict, dict]:
         li, src, local = self._writable_list(ref)
-        return li, src.add_item(local, text)
+        return li, self._call(src, "add_item", local, text)
 
     @staticmethod
     def _item(src, local: str, item_id: str = "", said: str = "") -> dict:
         """An item by its id, or by its text as said ("mælk")."""
-        found = src.items(local)
+        found = Manager._call(src, "items", local)
         for it in found:
             if item_id and it["id"] == item_id:
                 return it
@@ -255,12 +353,12 @@ class Manager:
     def update_item(self, ref: str, item_id: str = "", said: str = "", **fields) -> tuple[dict, dict]:
         li, src, local = self._writable_list(ref)
         it = self._item(src, local, item_id, said)
-        return li, src.update_item(local, it["id"], **fields)
+        return li, self._call(src, "update_item", local, it["id"], **fields)
 
     def remove_item(self, ref: str, item_id: str = "", said: str = "") -> tuple[dict, dict]:
         li, src, local = self._writable_list(ref)
         it = self._item(src, local, item_id, said)
-        src.remove_item(local, it["id"])
+        self._call(src, "remove_item", local, it["id"])
         return li, it
 
 

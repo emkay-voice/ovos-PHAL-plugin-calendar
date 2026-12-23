@@ -17,6 +17,8 @@ Configuration, in mycroft.conf:
           "ics": {"calendars": [{"title": "Skolen", "url": "https://..."}]}
         },
         "default_calendar": "",       # a calendar id; else the first of yours
+        "default_list": "",           # the shopping list's id; else found by its name
+        "is_house": false,            # this is the house: what is kept here is everyone's
         "poll": 300                   # seconds between asking sources what changed
       }
     }
@@ -96,7 +98,8 @@ class CalendarPlugin(PHALPlugin):
         self.status: dict[str, str] = {}
         self.local = self._read_json("settings.json")
         self.secrets = self._read_json("secrets.json")
-        self.manager = Manager({}, self._setting("default_calendar", ""), _lang(self.config))
+        self.manager = Manager({}, self._setting("default_calendar", ""), _lang(self.config),
+                               self._setting("default_list", ""), bool(self.config.get("is_house")))
         self.manager.sources = sources if sources is not None else self._make_sources()
         self.stopping = threading.Event()
 
@@ -116,6 +119,7 @@ class CalendarPlugin(PHALPlugin):
             "ovos.lists.item.remove": self.handle_item_remove,
             "ovos.lists.add": self.handle_list_add,
             "ovos.lists.remove": self.handle_list_remove,
+            "ovos.lists.default.set": self.handle_list_default_set,
             "ovos.calendar.sources.get": self.handle_sources,
             "ovos.calendar.source.update": self.handle_source_update,
             "ovos.calendar.default.set": self.handle_default_set,
@@ -135,6 +139,9 @@ class CalendarPlugin(PHALPlugin):
             "caldav": lambda d: self.panel.caldav(),
             "homeassistant": lambda d: self.panel.homeassistant(),
             "sources": lambda d: self.panel.sources(),
+            "shopping": lambda d: self.panel.shopping(),
+            "options.lists": lambda d: self.panel.list_options(),
+            "shopping.save": self.panel.shopping_save,
             "blank": lambda d: {},
             "calendar.add": self.panel.calendar_add,
             "calendar.rename": self.panel.calendar_rename,
@@ -262,7 +269,7 @@ class CalendarPlugin(PHALPlugin):
                 with self.lock:
                     data = handler(message)
             except SourceError as e:
-                data = {"ok": False, "error": {"code": e.code, "message": str(e)}}
+                data = {"ok": False, "error": {"code": e.code, "message": str(e), **e.data}}
             except Exception as e:
                 LOG.exception(f"{PLUGIN}: {msg_type} failed")
                 data = {"ok": False, "error": {"code": "error", "message": str(e)}}
@@ -340,10 +347,14 @@ class CalendarPlugin(PHALPlugin):
 
     # lists
     def handle_lists(self, message):
-        return {"lists": self.manager.lists()}
+        found, away, _ = self.manager._ask_lists()
+        return {"lists": found, "places": self.manager.list_places(), "away": away,
+                "default": self.manager.default_list}
 
     def handle_items(self, message):
-        li, items = self.manager.items(message.data.get("list", ""))
+        d = message.data
+        li, items = self.manager.items(d.get("list", ""), ask=bool(d.get("ask")), default=bool(d.get("default")),
+                                       names=d.get("names") or ())
         return {"list": li, "items": items}
 
     def handle_item_add(self, message):
@@ -368,9 +379,20 @@ class CalendarPlugin(PHALPlugin):
         return {"list": li, "item": item}
 
     def handle_list_add(self, message):
-        li = self.manager.add_list(message.data.get("title", ""), message.data.get("source") or "my")
+        li = self.manager.add_list(message.data.get("title", ""), message.data.get("source") or "")
         self._changed(list_ids={li["id"]})
         return {"list": li}
+
+    def handle_list_default_set(self, message):
+        return {"default": self.set_default_list(message.data.get("list", ""))}
+
+    def set_default_list(self, ref: str) -> str:
+        """The shopping list; "" forgets it, so it is found by its name (or asked about) again."""
+        lid = self.manager.find_list(ref)["id"] if ref else ""
+        self.local["default_list"] = lid
+        self.manager.default_list = lid
+        self._write_json("settings.json", self.local)
+        return lid
 
     def handle_list_remove(self, message):
         li = self.manager.remove_list(message.data.get("list", ""))

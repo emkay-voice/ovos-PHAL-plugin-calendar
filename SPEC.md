@@ -98,14 +98,23 @@ Every request is answered on `<request>.response` with `message.response()` (it 
 
 | Request | Group | Data | Answer |
 |---|---|---|---|
-| `ovos.lists.get` | read | `{}` | `{"lists": [list…]}` |
-| `ovos.lists.items.get` | read | `{"list"}` | `{"list", "items": [item…]}` |
+| `ovos.lists.get` | read | `{}` | `{"lists": [list…], "places": [place…], "away": [name…], "default"}` |
+| `ovos.lists.items.get` | read | `{"list", "ask"?, "default"?, "names"?}` | `{"list", "items": [item…]}` |
 | `ovos.lists.item.add` | control | `{"list", "text"}` | `{"ok": true, "list", "item"}` |
 | `ovos.lists.item.update` | control | `{"list", "id" or "said", "done"?, "text"?}` | `{"ok": true, "list", "item"}` |
 | `ovos.lists.item.remove` | control | `{"list", "id" or "said"}` | `{"ok": true, "list", "item"}` |
-| `ovos.lists.add` / `ovos.lists.remove` | control | `{"title"}` / `{"list"}` | `{"ok": true, "list"?}` |
+| `ovos.lists.add` / `ovos.lists.remove` | control | `{"title", "source"?}` / `{"list"}` | `{"ok": true, "list"?}` |
+| `ovos.lists.default.set` | – (never lent) | `{"list"}`, `""` to forget it | `{"ok": true, "default"}` |
 
 An item may be named by its text as said (`said`: "mælk"; the one not yet done first), so a skill needn't look it up first. `ovos.lists.add` with a title that is already there answers that list. `list` may be an id or a title as said ("indkøb", "the shopping list") – the manager finds it, as `ovos.home.find` does for the home. When the house and you both have a list of that name, the house's (the shared one) is meant, and the answer says so (`owner`).
+
+**A list lives in one place.** There may be several: this device, the house, a service such as Home Assistant – and a service may bring lists from others (Todoist, Bring! …). Nothing is copied between them. Each list says where it is, for people: `where` (a name) and `where_kind` – `here` (this device's own), `house` or `service` (called by its name). `places` are where a new list can be made – `{"id", "title", "kind"}`, the id being `ovos.lists.add`'s `source`. A source tells its own (`list_places()`), so a new kind of source turns up in a skill's question by itself. On the house (`is_house`) what the manager keeps is the house's.
+
+**More than one that fits.** With `ask: true`, `ovos.lists.items.get` doesn't choose: `{"ok": false, "error": {"code": "ambiguous", "lists": [list…]}}`, and the skill asks which. Without it the house's comes first, as before.
+
+**The shopping list.** With `default: true` the list chosen for this device (`ovos.lists.default.set`, or the control panel) is meant, wherever it is; when none is chosen, the one with that name (or one of `names`).
+
+**Something can't be reached.** `away` – in `ovos.lists.get`'s answer, and in a `not_found` or `source_unavailable` error – names what couldn't be asked ("Home Assistant"), so a skill says so instead of making the list again somewhere else. A source nobody set up (`not_connected`) is left out quietly.
 
 ### 3.3 Changes
 
@@ -146,6 +155,7 @@ class CalendarSource:
     def add_item(self, list_id, text) -> dict: ...
     def update_item(self, list_id, item_id, **fields) -> dict: ...
     def remove_item(self, list_id, item_id): ...
+    def list_places(self) -> list: ...   # where it can make a new list
     def poll(self) -> list: ...      # ids changed since last time -> ovos.calendar.changed
 ```
 
@@ -156,7 +166,7 @@ Fetching and caching are the source's own; the manager asks and merges.
 1. **my** (built in) – yours: calendars, schedules and lists in a file on this device, one record per calendar, event, list and item, each with the time it changed, a removed one kept as removed. A plugin may take a built-in source's place (`opm.calendar` entry point with the same name): **ovos-calendar-plugin-sync** keeps the same records with ovos-PHAL-plugin-sync's messages for skills (`ovos.sync.set` / `ovos.sync.get`, ns `ovos-PHAL-plugin-calendar`), newest change wins, so they follow you to all your devices – what was kept before is given to sync when it answers.
 2. **alerts** – what ovos-skill-alerts holds on this device: its reminders, events and lists, read with `ovos.alerts.get_alerts` (works today); reminders made and cancelled with `ovos.alerts.create` / `.cancel` (#508).
 3. **ics** – a calendar address, read only: school (if its system gives one), sport, the bin collection, holidays.
-4. **homeassistant** ([ovos-calendar-plugin-homeassistant](https://github.com/emkay-voice/ovos-calendar-plugin-homeassistant)) – Home Assistant's calendar and to-do entities, which already bring Google, CalDAV, Microsoft 365, Todoist, Bring! and more: little work, a lot gained, for a house with Home Assistant. The same login as the home's Home Assistant brand (its own address and token, a credentials file such as Emkay Home's `ha.json`, or ha-link's). Read with the REST API; written as far as each entity's `supported_features` allow – items with the `todo` services, events over the WebSocket API (`calendar/event/*`, the only place they can be changed or removed). Home Assistant changes a repeating event from the occurrence asked about on (`THISANDFUTURE`); removing removes the series. Lists are made in Home Assistant.
+4. **homeassistant** ([ovos-calendar-plugin-homeassistant](https://github.com/emkay-voice/ovos-calendar-plugin-homeassistant)) – Home Assistant's calendar and to-do entities, which already bring Google, CalDAV, Microsoft 365, Todoist, Bring! and more: little work, a lot gained, for a house with Home Assistant. The same login as the home's Home Assistant brand (its own address and token, a credentials file such as Emkay Home's `ha.json`, or ha-link's). Read with the REST API; written as far as each entity's `supported_features` allow – items with the `todo` services, events over the WebSocket API (`calendar/event/*`, the only place they can be changed or removed). Home Assistant changes a repeating event from the occurrence asked about on (`THISANDFUTURE`); removing removes the series. A new list is made as a *Local to-do* there, when the login is an administrator's. A list another service brings says so (`where`: "Todoist").
 5. **caldav** ([ovos-calendar-plugin-caldav](https://github.com/emkay-voice/ovos-calendar-plugin-caldav)) – Nextcloud, iCloud, Fastmail, Radicale … directly (a house without Home Assistant). A collection that keeps events is a calendar, one that keeps tasks a list, one that keeps both is both. Events read and written (repeats, exceptions and moved occurrences as the server keeps them; changing a repeat changes the series; new ones in the device's zone); items added, ticked off, renamed, removed. Calendars and lists are made on the server.
 6. **google** and **msgraph** (Outlook calendar, Microsoft To Do) – last: both need OAuth, which for a house you run yourself means making your own app keys there, as Home Assistant asks. Until then, Home Assistant's Google and Microsoft 365 integrations bring them (4).
 

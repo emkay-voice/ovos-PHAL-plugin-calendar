@@ -77,6 +77,23 @@ class Panel:
                           and c.get("kind") == "events"})
         return {"items": items}
 
+    def list_options(self) -> dict:
+        found = [li for li in self.manager.lists() if li.get("writable")]
+        titles = [li["title"] for li in found]
+        return {"items": [{"value": li["id"], "label": li["title"] if titles.count(li["title"]) == 1
+                           else f"{li['title']} ({li['where']})"} for li in found]}
+
+    def shopping(self) -> dict:
+        """Which list is the shopping list - shown when there is one to choose."""
+        options = [o["value"] for o in self.list_options()["items"]]
+        chosen = self.manager.default_list
+        return {"some": bool(options), "list": chosen if chosen in options else "auto"}
+
+    def shopping_save(self, d: dict) -> dict:
+        chosen = d.get("list") or "auto"
+        self.plugin.set_default_list("" if chosen == "auto" else chosen)
+        return {"ok": True}
+
     def schedule_options(self) -> dict:
         return {"items": [{"value": c["id"], "label": c.get("title", "")}
                           for c in self.manager.calendars()
@@ -224,11 +241,14 @@ class Panel:
 
     def homeassistant(self) -> dict:
         return {"installed": "homeassistant" in self.plugin._installed(),
-                "url": self.plugin._source_config("homeassistant").get("url", "")}
+                "url": self.plugin._source_config("homeassistant").get("url", ""),
+                "calendars": self.plugin._source_config("homeassistant").get("calendars", True) is not False}
 
     def homeassistant_save(self, d: dict) -> dict:
         url = _http_url(d.get("url"))
         change = {"name": "homeassistant", "enabled": True, "config": {"url": url}}
+        if "calendars" in d:
+            change["config"]["calendars"] = bool(d["calendars"])
         if not url:
             change["secrets"] = {}                    # the device's own connection again
         elif d.get("token"):

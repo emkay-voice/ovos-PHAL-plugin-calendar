@@ -30,7 +30,7 @@ emits:
     group: read
   ovos.lists.add:
     when: 'on a device that borrows the house''s calendar: passes the request on to the house'
-    data: '{"title"} / {"list"}'
+    data: '{"title", "source"?}'
     group: control
   ovos.lists.changed:
     when: lists or their items changed
@@ -151,8 +151,14 @@ listens:
     does: 'control panel: saves the Home Assistant connection'
   ovos.calendar.panel.ics:
     does: 'control panel: the ICS addresses'' form'
+  ovos.calendar.panel.options.lists:
+    does: 'control panel: the lists to choose the shopping list from'
   ovos.calendar.panel.options.schedules:
     does: 'control panel: the schedules as choices for a form'
+  ovos.calendar.panel.shopping:
+    does: 'control panel: which list is the shopping list'
+  ovos.calendar.panel.shopping.save:
+    does: 'control panel: chooses the shopping list'
   ovos.calendar.panel.source.disable:
     does: 'control panel: turns a source off'
   ovos.calendar.panel.source.enable:
@@ -166,18 +172,22 @@ listens:
   ovos.calendar.sources.get:
     does: answers with the sources and their state
   ovos.lists.add:
-    does: adds a list
-    data: '{"title"} / {"list"}'
-    reply: '{"ok": true, "list"?}'
+    does: adds a list – where source says, one of the places in ovos.lists.get's answer
+    data: '{"title", "source"?}'
+    reply: '{"ok": true, "list"}'
     group: control
   ovos.lists.add.response:
     does: the answer to ovos.lists.add, which it asked
   ovos.lists.changed:
     does: on a device that borrows the house's lists – forgets what it kept, the house's changed
+  ovos.lists.default.set:
+    does: chooses this device's shopping list, or forgets it ("")
+    data: '{"list"}'
+    reply: '{"ok": true, "default"}'
   ovos.lists.get:
-    does: answers with the lists (shopping, to do …)
+    does: answers with the lists (shopping, to do …), where a new one can be made, and what couldn't be reached
     data: '{}'
-    reply: '{"lists": [list…]}'
+    reply: '{"lists": [list…], "places": [place…], "away": [name…], "default"}'
     group: read
   ovos.lists.get.response:
     does: the answer to ovos.lists.get, which it asked
@@ -203,8 +213,8 @@ listens:
   ovos.lists.item.update.response:
     does: the answer to ovos.lists.item.update, which it asked
   ovos.lists.items.get:
-    does: answers with a list's items
-    data: '{"list"}'
+    does: answers with a list's items; with ask, more than one list that fits is an error with them all; with default, the chosen shopping list
+    data: '{"list", "ask"?, "default"?, "names"?}'
     reply: '{"list", "items": [item…]}'
     group: read
   ovos.lists.items.get.response:

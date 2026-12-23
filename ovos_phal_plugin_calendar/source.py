@@ -7,7 +7,9 @@ caching are the source's own. Ids inside a source are its own - the manager
 puts ``<source>:`` in front on the bus.
 
 A source that can't do something raises ``SourceError("read_only")``; one
-that can't be reached raises ``SourceError("source_unavailable")``.
+that can't be reached raises ``SourceError("source_unavailable")`` - people
+are told so. One that was never set up (no login yet, no house that lends)
+raises ``SourceError("not_connected")``: it is left out quietly.
 """
 from __future__ import annotations
 
@@ -19,11 +21,13 @@ ENTRY_POINT_GROUP = "opm.calendar"
 
 
 class SourceError(Exception):
-    """An error with a contract code: not_found, read_only, source_unavailable, invalid."""
+    """An error with a contract code: not_found, ambiguous, read_only, source_unavailable,
+    not_connected, invalid. ``data`` goes along in the answer's ``error``."""
 
-    def __init__(self, code: str, message: str = ""):
+    def __init__(self, code: str, message: str = "", **data):
         super().__init__(message or code)
         self.code = code
+        self.data = data
 
 
 class CalendarSource:
@@ -66,7 +70,18 @@ class CalendarSource:
 
     # ---- lists ---------------------------------------------------------------
     def lists(self) -> list:
-        """[{"id", "title", "writable"}]"""
+        """[{"id", "title", "writable", "where"?, "where_kind"?}] - ``where`` is the
+        service a list really lives in, when that isn't the source itself."""
+        return []
+
+    def list_places(self) -> list:
+        """Where this source can make a new list: [{"id", "title", "kind"}]. The id is the
+        source's own ("" when it has one place only), the kind "service" (called by its
+        title), "here" (this device's own) or "house"."""
+        return []
+
+    def away(self) -> list:
+        """Names of what this source itself couldn't reach when its lists were last asked for."""
         return []
 
     def items(self, list_id: str) -> list:

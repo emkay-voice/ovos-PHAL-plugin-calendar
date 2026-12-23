@@ -101,5 +101,12 @@
  "calendar.caldav.password": "Contrasenya",
  "calendar.caldav.password.hint": "Millor una contrasenya d'aplicació feta per a aquest dispositiu. Deixa-la buida per conservar la que es va donar abans.",
  "calendar.connect.button": "Connecta",
- "calendar.err.http": "L'adreça ha de començar per https:// o http://."
+ "calendar.err.http": "L'adreça ha de començar per https:// o http://.",
+ "calendar.shopping.heading": "La llista de la compra",
+ "calendar.shopping.list": "Quina llista",
+ "calendar.shopping.auto": "Pregunta-m'ho si n'hi ha més d'una",
+ "calendar.shopping.hint": "Si no dius cap llista, va a aquesta, sigui on sigui.",
+ "calendar.shopping.button": "Desa",
+ "calendar.ha.calendars": "També els seus calendaris",
+ "calendar.ha.calendars.hint": "Desactiva-ho si els mateixos calendaris ja arriben per una altra via, com ara CalDAV. Les llistes es queden."
 }

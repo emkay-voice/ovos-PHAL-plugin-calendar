@@ -174,3 +174,21 @@ def test_choosing_on_the_panel(house, bus):
     assert bus.ask("ovos.calendar.panel.shopping")["list"] == "service:indkøb"
     assert bus.ask("ovos.calendar.panel.shopping.save", {"list": "auto"})["ok"]
     assert bus.ask("ovos.lists.get")["default"] == ""
+
+
+def test_a_house_that_stops_answering_is_away_one_never_met_is_not(plugin, tmp_path, monkeypatch):
+    import ovos_phal_plugin_calendar as cal
+    monkeypatch.setattr(cal, "_phal_installed", lambda name: True)
+    alone = FakeBus()
+    plugin(folder=tmp_path / "alone", on_bus=alone)             # peers installed, but not running
+    assert alone.ask("ovos.lists.get")["away"] == []
+    house_bus, tab_bus = FakeBus(), FakeBus()
+    h = plugin(folder=tmp_path / "house", on_bus=house_bus)
+    h.manager.sources.pop("house")
+    peers = FakePeers(tab_bus, house_bus)
+    tab = plugin(folder=tmp_path / "tab", on_bus=tab_bus)
+    assert tab_bus.ask("ovos.lists.get")["away"] == []
+    for t in peers.TYPES:
+        tab_bus.remove(t, peers.forward)
+    tab.manager.sources["house"]._cache.clear()
+    assert tab_bus.ask("ovos.lists.get")["away"] == ["The house"]

@@ -33,6 +33,7 @@ class HouseSource(CalendarSource):
         self.timeout = float(self.config.get("timeout", TIMEOUT))
         self._away_until = 0.0
         self._away_code = "not_connected"
+        self._met = False                 # a house has answered: only then can it be away
         self._cache: dict = {}
         if bus is not None:
             # the house's changes, as peers puts them on this bus (context.peers.from)
@@ -51,8 +52,10 @@ class HouseSource(CalendarSource):
         reply = self.bus.wait_for_response(Message(msg_type, data, {"peers_borrow": True}),
                                            msg_type + ".response.borrowed", self.timeout)
         if reply is None:
-            self._away_until, self._away_code = time.time() + AWAY_SECONDS, "source_unavailable"
-            raise SourceError("source_unavailable", "the house didn't answer")
+            # silence: the house is away - or peers is installed but nobody runs it here
+            self._away_code = "source_unavailable" if self._met else "not_connected"
+            self._away_until = time.time() + AWAY_SECONDS
+            raise SourceError(self._away_code, "the house didn't answer")
         got = reply.data or {}
         if got.get("ok") is False:
             code = (got.get("error") or {}).get("code", "")
@@ -61,11 +64,13 @@ class HouseSource(CalendarSource):
                 self._away_code = "not_connected" if code == "not_borrowed" else "source_unavailable"
                 self._away_until = time.time() + AWAY_SECONDS
                 raise SourceError(self._away_code, code)
+            self._met = True
             if code == "not_allowed":
                 raise SourceError("read_only", "the house doesn't allow it")
             raise SourceError(code if code in ("not_found", "invalid", "read_only") else "source_unavailable",
                               (got.get("error") or {}).get("message", ""),
                               **{k: v for k, v in (got.get("error") or {}).items() if k == "away"})
+        self._met = True
         if cache:
             self._cache[key] = (time.time(), got)
         else:

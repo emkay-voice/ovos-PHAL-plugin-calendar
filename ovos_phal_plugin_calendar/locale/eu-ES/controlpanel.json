@@ -101,5 +101,12 @@
  "calendar.caldav.password": "Pasahitza",
  "calendar.caldav.password.hint": "Hobe gailu honetarako sortutako aplikazio-pasahitz bat. Utzi hutsik lehen emandakoa gordetzeko.",
  "calendar.connect.button": "Konektatu",
- "calendar.err.http": "Helbideak https:// edo http:// hasiera izan behar du."
+ "calendar.err.http": "Helbideak https:// edo http:// hasiera izan behar du.",
+ "calendar.shopping.heading": "Erosketa-zerrenda",
+ "calendar.shopping.list": "Zein zerrenda",
+ "calendar.shopping.auto": "Galdetu bat baino gehiago badago",
+ "calendar.shopping.hint": "Zerrendarik esaten ez baduzu, honetara doa, dagoen lekuan dagoela.",
+ "calendar.shopping.button": "Gorde",
+ "calendar.ha.calendars": "Bertako egutegiak ere bai",
+ "calendar.ha.calendars.hint": "Itzali egutegi berak beste bide batetik badatoz, adibidez CalDAV bidez. Zerrendak geratzen dira."
 }

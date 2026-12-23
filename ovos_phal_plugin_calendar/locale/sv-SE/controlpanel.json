@@ -101,5 +101,12 @@
  "calendar.caldav.password": "Lösenord",
  "calendar.caldav.password.hint": "Helst ett app-lösenord som gjorts för den här enheten. Lämna det tomt för att behålla det som angavs tidigare.",
  "calendar.connect.button": "Anslut",
- "calendar.err.http": "Adressen måste börja med https:// eller http://."
+ "calendar.err.http": "Adressen måste börja med https:// eller http://.",
+ "calendar.shopping.heading": "Inköpslistan",
+ "calendar.shopping.list": "Vilken lista",
+ "calendar.shopping.auto": "Fråga mig när det finns flera",
+ "calendar.shopping.hint": "Nämner du ingen lista hamnar det på den här – var den än finns.",
+ "calendar.shopping.button": "Spara",
+ "calendar.ha.calendars": "Även kalendrarna därifrån",
+ "calendar.ha.calendars.hint": "Stäng av om samma kalendrar redan kommer en annan väg, till exempel CalDAV. Listorna blir kvar."
 }

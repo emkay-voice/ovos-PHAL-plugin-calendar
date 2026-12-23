@@ -104,7 +104,7 @@ def test_connecting_caldav_and_home_assistant(plugin, bus, tmp_path, monkeypatch
     assert json.loads((tmp_path / "secrets.json").read_text())["caldav"] == {"password": "hemmelig"}
 
     # Home Assistant: empty is the device's own connection
-    assert bus.ask("ovos.calendar.panel.homeassistant") == {"installed": True, "url": ""}
+    assert bus.ask("ovos.calendar.panel.homeassistant") == {"installed": True, "url": "", "calendars": True}
     bus.ask("ovos.calendar.panel.homeassistant.save", {"url": "http://ha.local:8123", "token": "abc"})
     assert started["homeassistant"] == ({"url": "http://ha.local:8123", "enabled": True}, {"token": "abc"})
     bus.ask("ovos.calendar.panel.homeassistant.save", {"url": ""})

@@ -101,5 +101,12 @@
  "calendar.caldav.password": "Wachtwoord",
  "calendar.caldav.password.hint": "Liefst een app-wachtwoord voor dit apparaat. Laat leeg om het eerder gegeven wachtwoord te houden.",
  "calendar.connect.button": "Verbinden",
- "calendar.err.http": "Het adres moet beginnen met https:// of http://."
+ "calendar.err.http": "Het adres moet beginnen met https:// of http://.",
+ "calendar.shopping.heading": "De boodschappenlijst",
+ "calendar.shopping.list": "Welke lijst",
+ "calendar.shopping.auto": "Vraag het me als er meer zijn",
+ "calendar.shopping.hint": "Noem je geen lijst, dan komt het op deze – waar hij ook staat.",
+ "calendar.shopping.button": "Opslaan",
+ "calendar.ha.calendars": "Ook de agenda's daarvandaan",
+ "calendar.ha.calendars.hint": "Zet dit uit als dezelfde agenda's al op een andere manier komen, zoals via CalDAV. De lijsten blijven."
 }

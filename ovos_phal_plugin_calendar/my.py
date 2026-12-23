@@ -198,6 +198,9 @@ class MySource(CalendarSource):
         self.records.delete("ev/" + event_id)
 
     # ---- lists -----------------------------------------------------------------
+    def list_places(self) -> list:
+        return [{"id": "", "title": self.display_name, "kind": "here"}]
+
     def lists(self) -> list:
         found = [(v.get("created", 0), {"id": k, "title": v.get("title", ""), "writable": True})
                  for k, v in self._live("list/").items()]

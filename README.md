@@ -65,23 +65,55 @@ bus.emit(Message("ovos.lists.item.update", {"list": "indkøb", "said": "mælk", 
 
 Every request is answered on `<request>.response` – SPEC.md 3.
 
-## Configuration
+Made for [Emkay](https://github.com/emkay-voice/emkay) and
+[Emkay Home](https://github.com/emkay-voice/emkay-home), meant for any
+OpenVoiceOS.
 
-In `mycroft.conf`; what the control panel sets goes over it.
+## Without the control panel
+
+The settings are in `~/.config/mycroft/mycroft.conf`, under `PHAL` → `ovos-PHAL-plugin-calendar`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `default_calendar` | `""` | The calendar a thing goes in when none is said. `""`: the first |
+| `default_list` | `""` | The list a thing goes on when none is said. `""`: it asks when there is more than one |
+| `poll` | `300` | Seconds between asking the sources what has changed |
+| `sources` | `{}` | The settings of each source, by its name: see below |
+| `lang` | not set | The language. Not set: the device's |
+| `is_house` | `false` | `true` on the OpenVoiceOS that keeps the house's calendar |
+| `data_dir` | `"~/.local/share/ovos-PHAL-plugin-calendar"` | Where calendars and lists are kept |
+| `enabled` | `true` | The plugin itself. `false` turns it off |
+
+For example, without the alarms and reminders, and asking the sources every ten minutes:
 
 ```json
-"PHAL": {
-  "ovos-PHAL-plugin-calendar": {
-    "sources": {"alerts": {"enabled": true}},
-    "default_calendar": "",
-    "poll": 300
+{
+  "PHAL": {
+    "ovos-PHAL-plugin-calendar": {
+      "poll": 600,
+      "sources": {
+        "alerts": {
+          "enabled": false
+        }
+      }
+    }
   }
 }
 ```
 
-Made for [Emkay](https://github.com/emkay-voice/emkay) and
-[Emkay Home](https://github.com/emkay-voice/emkay-home), meant for any
-OpenVoiceOS.
+If `mycroft.conf` already has a `PHAL` part, put the plugin's part inside it. Restart OpenVoiceOS
+afterwards.
+
+What the control panel sets is kept by the plugin itself, and goes over what is in the file.
+
+Each source has its own settings, in its README: [CalDAV](https://github.com/emkay-voice/ovos-calendar-plugin-caldav#without-the-control-panel),
+[Home Assistant](https://github.com/emkay-voice/ovos-calendar-plugin-homeassistant#without-the-control-panel),
+[calendar addresses](https://github.com/emkay-voice/ovos-calendar-plugin-ics#without-the-control-panel) and
+[My Emkay](https://github.com/emkay-voice/ovos-calendar-plugin-sync#without-the-control-panel). `"enabled": false` in a source's part turns it off.
+
+The two that come with the plugin: `my`, your own calendar, takes `calendar_title` (*My calendar*, in the device's
+language), and `alerts`, alarms and reminders, takes `title` (`"Alerts"`), `todo_title` (`"Todo"`, the list for reminders
+without a list) and `timeout` (`2` seconds to wait for an answer).
 
 ## Questions and ideas
 
